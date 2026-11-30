@@ -61,14 +61,33 @@ function rejected(source, edition, expectedMessage) {
   return results;
 }
 
-test("distributed source contract matches authoring v10 and Unicode tables", () => {
+test("distributed source contract matches authoring v11 and Unicode tables", () => {
   const contract = JSON.parse(source_language_contract_json());
   assert.equal(contract.schema, "cellscript-source-language-contract-v1");
   assert.equal(contract.edition, "2027");
-  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v10");
+  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v11");
   assert.equal(contract.identifier_unicode_version, "17.0.0");
   assert.equal(contract.max_source_bytes, 1048576);
   assert.equal(contract.compiler_version, version());
+});
+
+test("distributed compiler checks record bindings, enum guards and immutable updates", () => {
+  accepted(`module ${moduleName};
+    struct Pair { left: u64, right: u64, }
+    enum Decision { Accepted(u64), Rejected, }
+    action inspect(witness amount: u64) {
+      let before = new Pair { left: amount, right: 2, };
+      let Pair { left, right: _ } = before;
+      require let Decision::Accepted(value) = Decision::Accepted(left);
+      let expected = new Pair { ..before, right: value, };
+      require expected == new Pair { left: amount, right: amount, };
+    }`, "2027");
+  rejected(`module ${moduleName};
+    struct Pair { value: u64, }
+    action inspect() {
+      let before = new Pair { value: 7, };
+      let after = new Pair { ..before, wrong: 8, };
+    }`, "2027", /unknown field/);
 });
 
 test("authoring accepts comments and line breaks within expressions", () => {
@@ -134,7 +153,7 @@ test("actual playground worker loads the distributed compiler and compiles an ex
   assert.equal(result.payload.metadata.metadata_schema_version, 79);
 });
 
-test("distributed v10 compiler executes the shared native authoring corpus", () => {
+test("distributed v11 compiler executes the shared native authoring corpus", () => {
   const positive = [
     "branch-fresh", "branch-retire", "branch-pool", "branch-pool-many",
     "branch-continue-retire", "branch-retire-consume", "branch-fresh-kernel",
