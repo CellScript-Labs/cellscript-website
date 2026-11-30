@@ -61,14 +61,44 @@ function rejected(source, edition, expectedMessage) {
   return results;
 }
 
-test("distributed source contract matches authoring v9 and Unicode tables", () => {
+test("distributed source contract matches authoring v10 and Unicode tables", () => {
   const contract = JSON.parse(source_language_contract_json());
   assert.equal(contract.schema, "cellscript-source-language-contract-v1");
   assert.equal(contract.edition, "2027");
-  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v9");
+  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v10");
   assert.equal(contract.identifier_unicode_version, "17.0.0");
   assert.equal(contract.max_source_bytes, 1048576);
   assert.equal(contract.compiler_version, version());
+});
+
+test("authoring accepts comments and line breaks within expressions", () => {
+  accepted(`module ${moduleName};
+    struct Pair { value: u64, }
+    fn id<T: fixed_value>(value: T) -> T { value }
+    action inspect() -> u64 {
+      let item = new /* a retained
+        comment */
+        Pair { value: 7, };
+      return id:: // type arguments
+        <u64>(item.
+        value);
+    }`, "2027");
+});
+
+test("removed authoring spellings fail in each browser entrypoint", () => {
+  rejected("module old; lock owner() -> bool { true }", "2027", /omit its return type/);
+  rejected("module old; resource Note identity none { tag: u64, }", "2027", /expected/);
+  rejected("module old; action main() { transition a -> b, c -> d; }", "2027", /one `transition` edge/);
+  rejected(
+    "module old; enum Choice { One, Two, } action main(witness value: Choice) { match value { Choice::One => 1 _ => 0 }; }",
+    "2027", /expected `,`/,
+  );
+  rejected("module old; action main() { match true { _ => require true else No }; }", "2027", /message as a string/);
+  for (const helper of ["preserve_lock", "preserve_type"]) {
+    rejected(`module old; resource Coin has store { value: u64, }
+      action main(input before: Coin, output after: Coin) { std::cell::${helper}(after, before); }`,
+    "2027", /unknown stdlib pattern/);
+  }
 });
 
 test("actual playground worker loads the distributed compiler and compiles an explicit-source entry", async () => {
@@ -104,7 +134,7 @@ test("actual playground worker loads the distributed compiler and compiles an ex
   assert.equal(result.payload.metadata.metadata_schema_version, 79);
 });
 
-test("distributed v9 compiler executes the shared native authoring corpus", () => {
+test("distributed v10 compiler executes the shared native authoring corpus", () => {
   const positive = [
     "branch-fresh", "branch-retire", "branch-pool", "branch-pool-many",
     "branch-continue-retire", "branch-retire-consume", "branch-fresh-kernel",

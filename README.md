@@ -31,7 +31,7 @@ edition before compiling.
 ## Compiler And Source Contract
 
 The current playground uses
-`cellscript-source-semantics-2027-0.33-authoring-v9`: explicit entry-source
+`cellscript-source-semantics-2027-0.33-authoring-v10`: explicit entry-source
 prefixes, inline named Cell output ports, braced validity, statement semicolons,
 comma-separated lists, `new Type { ... }` values and `function::<Type>(...)`
 calls. Ordinary `lock` declarations are selected by explicit Lock artifacts.
