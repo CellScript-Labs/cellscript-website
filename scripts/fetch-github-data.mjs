@@ -27,10 +27,12 @@ function truncate(text, maximum = 140) {
 }
 
 try {
-  const [releasesRaw, commitsRaw] = await Promise.all([
+  const [latestRelease, recentReleases, commitsRaw] = await Promise.all([
+    fetchJson(`https://api.github.com/repos/${REPO}/releases/latest`),
     fetchJson(`https://api.github.com/repos/${REPO}/releases?per_page=3`),
     fetchJson(`https://api.github.com/repos/${REPO}/commits?per_page=5`),
   ]);
+  const releasesRaw = [latestRelease, ...recentReleases.filter((release) => release.id !== latestRelease.id)].slice(0, 3);
   const releases = releasesRaw.map((release) => ({
     tag: release.tag_name || "",
     name: release.name || "",

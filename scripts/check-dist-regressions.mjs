@@ -55,7 +55,8 @@ const registryLayoutSource = resolve(root, "src", "layouts", "RegistryLayout.ast
 const registryPackageDetailSource = resolve(root, "src", "components", "RegistryPackageDetail.astro");
 const siteHeaderSource = resolve(root, "src", "components", "SiteHeader.astro");
 const wikiRoot = resolve(root, "..", "docs", "wiki");
-const expectedReleaseTag = "v0.31.0";
+const expectedReleaseTag = JSON.parse(read(resolve(root, "src", "data", "github-activity.json"))).releases?.[0]?.tag;
+if (!expectedReleaseTag) throw new Error("latest stable GitHub release tag is missing from the activity snapshot");
 const compilerArtifact = JSON.parse(read(resolve(root, "src", "data", "compiler-artifact.json")));
 if (compilerArtifact.schema !== "cellscript-browser-compiler-v1" || !/^[0-9a-f]{64}$/.test(compilerArtifact.sha256)) {
   throw new Error("invalid current browser compiler artifact identity");
