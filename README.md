@@ -31,10 +31,12 @@ edition before compiling.
 ## Compiler And Source Contract
 
 The current playground uses
-`cellscript-source-semantics-2027-0.33-authoring-v11`: explicit entry-source
+`cellscript-source-semantics-2027-0.33-authoring-v12`: explicit entry-source
 prefixes, inline named Cell output ports, braced validity, statement semicolons,
 comma-separated lists, `new Type { ... }` values and `function::<Type>(...)`
-calls. Ordinary `lock` declarations are selected by explicit Lock artifacts.
+calls. Checked private helper labels, record binding `..` and short-circuit
+Boolean blocks share the same source contract. Ordinary `lock` declarations
+are selected by explicit Lock artifacts.
 Old source spellings require migration. Example workspaces include
 their actual imported files; the site does not rewrite them into standalone
 contracts or invent replacement schemas.

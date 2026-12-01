@@ -31,7 +31,7 @@ const tokenGroups = {
     "assert_distinct", "assert_singleton", "require",
   ]),
   control: new Set([
-    "if", "else", "for", "in", "while", "match", "return", "let",
+    "if", "else", "for", "in", "while", "match", "return", "let", "and", "or",
     "mut", "ref", "transition", "read", "protected", "witness",
     "lock_args", "as", "from", "by", "on", "break", "continue", "label",
   ]),
