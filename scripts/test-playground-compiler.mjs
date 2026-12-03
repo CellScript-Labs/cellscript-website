@@ -65,7 +65,7 @@ test("distributed source contract matches authoring v12 and Unicode tables", () 
   const contract = JSON.parse(source_language_contract_json());
   assert.equal(contract.schema, "cellscript-source-language-contract-v1");
   assert.equal(contract.edition, "2027");
-  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v12");
+  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v13");
   assert.equal(contract.identifier_unicode_version, "17.0.0");
   assert.equal(contract.max_source_bytes, 1048576);
   assert.equal(contract.compiler_version, version());
@@ -75,7 +75,6 @@ test("distributed compiler checks record bindings, enum guards and immutable upd
   accepted(`module ${moduleName};
     struct Pair { left: u64, right: u64, }
     enum Decision { Accepted(u64), Rejected, }
-    #[named_args]
     private fn choose(left: u64, right: u64) -> Decision {
       if and { left > 0, right > 0 } { Decision::Accepted(left) } else { Decision::Rejected }
     }
@@ -109,6 +108,7 @@ test("authoring accepts comments and line breaks within expressions", () => {
 });
 
 test("removed authoring spellings fail in each browser entrypoint", () => {
+  rejected("module old; #[named_args] private fn choose(value: u64) -> u64 { value }", "2027", /attribute|removed/);
   rejected("module old; lock owner() -> bool { true }", "2027", /omit its return type/);
   rejected("module old; resource Note identity none { tag: u64, }", "2027", /expected/);
   rejected("module old; action main() { transition a -> b, c -> d; }", "2027", /one `transition` edge/);
