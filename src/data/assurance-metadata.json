@@ -148,7 +148,7 @@
         "tokens",
         "updated_grant"
       ],
-      "estimated_cycles": 816
+      "estimated_cycles": 844
     }
   ],
   "artifact_format": "RISC-V assembly"

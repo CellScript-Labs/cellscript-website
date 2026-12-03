@@ -65,7 +65,7 @@ test("distributed source contract matches authoring v12 and Unicode tables", () 
   const contract = JSON.parse(source_language_contract_json());
   assert.equal(contract.schema, "cellscript-source-language-contract-v1");
   assert.equal(contract.edition, "2027");
-  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v13");
+  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v14");
   assert.equal(contract.identifier_unicode_version, "17.0.0");
   assert.equal(contract.max_source_bytes, 1048576);
   assert.equal(contract.compiler_version, version());
@@ -116,7 +116,7 @@ test("removed authoring spellings fail in each browser entrypoint", () => {
     "module old; enum Choice { One, Two, } action main(witness value: Choice) { match value { Choice::One => 1 _ => 0 }; }",
     "2027", /expected `,`/,
   );
-  rejected("module old; action main() { match true { _ => require true else No }; }", "2027", /message as a string/);
+  rejected("module old; action main() { match true { _ => require true else No }; }", "2027", /inside a match arm block/);
   for (const helper of ["preserve_lock", "preserve_type"]) {
     rejected(`module old; resource Coin has store { value: u64, }
       action main(input before: Coin, output after: Coin) { std::cell::${helper}(after, before); }`,
