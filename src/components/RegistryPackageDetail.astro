@@ -4,6 +4,7 @@ import {
   registryDateLabel,
   registryOutPointLabel,
   registryPackageDetailView,
+  registryRepositoryHref,
   registryStatusTone,
   shortHash,
   type RegistryPackageView,
@@ -17,6 +18,7 @@ interface Props {
 }
 
 const { pkg, apiOrigin, network } = Astro.props;
+const repositoryHref = registryRepositoryHref(pkg?.repository);
 const t = translations[defaultLocale];
 const statusLabel = (status?: string) =>
   (t.registry.statuses as Record<string, string>)[status ?? ""]
@@ -246,7 +248,7 @@ const evidenceKey = (kind?: string) => `evidence${pascalKey(kind)}`;
           <h2 id="artifact-links-title" class="registry-label" data-i18n="registry.package.linksTitle">{t.registry.package.linksTitle}</h2>
           <div class="registry-link-list">
             <a data-package-record href={detail?.recordUrl || "#"} data-i18n="registry.package.linkRegistryJson">{t.registry.package.linkRegistryJson}</a>
-            <a data-package-repository href={pkg?.repository || "#"} hidden={!pkg?.repository} data-i18n="registry.package.linkRepository">{t.registry.package.linkRepository}</a>
+            <a data-package-repository href={repositoryHref} hidden={!repositoryHref} data-i18n="registry.package.linkRepository">{t.registry.package.linkRepository}</a>
             <a data-package-maintain href={detail?.maintainUrl || "#"} data-i18n="registry.package.linkMaintain">{t.registry.package.linkMaintain}</a>
           </div>
         </section>
@@ -260,6 +262,7 @@ const evidenceKey = (kind?: string) => `evidence${pascalKey(kind)}`;
       registryOutPointLabel,
       registryPackageDetailView,
       registryPackageViewFromApi,
+      registryRepositoryHref,
       registryStatusTone,
       shortHash,
       type RegistryPackageView,
@@ -558,7 +561,12 @@ const evidenceKey = (kind?: string) => `evidence${pascalKey(kind)}`;
       const record = app?.querySelector<HTMLAnchorElement>("[data-package-record]");
       if (record) record.href = detail.recordUrl;
       const repository = app?.querySelector<HTMLAnchorElement>("[data-package-repository]");
-      if (repository) { repository.hidden = !artifact.repository; repository.href = artifact.repository || "#"; }
+      if (repository) {
+        const href = registryRepositoryHref(artifact.repository);
+        repository.hidden = !href;
+        if (href) repository.href = href;
+        else repository.removeAttribute("href");
+      }
       const maintain = app?.querySelector<HTMLAnchorElement>("[data-package-maintain]");
       if (maintain) maintain.href = detail.maintainUrl;
       renderGuidance(detail);

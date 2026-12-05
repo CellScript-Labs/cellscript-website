@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
 import { readRegistryBrowseState, registryBrowseStateUrl } from "../src/lib/registry-browse-state.mjs";
+import { registryRepositoryHref } from "../src/lib/registry-repository-link.mjs";
+
+assert.equal(registryRepositoryHref("https://example.org/team/package"), "https://example.org/team/package");
+for (const value of [null, "//example.org/team/package", "/repository", "file:///repository", "https://user@example.org/repository"]) {
+  assert.equal(registryRepositoryHref(value), undefined);
+}
 
 const restored = readRegistryBrowseState("https://cellscript.dev/registry/?q=btc&kind=runtime_verifier&intent=needs_evidence#ignored");
 assert.deepEqual(restored, { q: "btc", kind: "runtime_verifier", intent: "needs_evidence" });

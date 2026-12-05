@@ -71,6 +71,12 @@ test("distributed source contract matches authoring v12 and Unicode tables", () 
   assert.equal(contract.compiler_version, version());
 });
 
+test("distributed compiler enforces the expression wrapper limit across entrypoints", () => {
+  const casts = " as u64".repeat(64);
+  accepted(action(`let value = 1${casts}`), "2027");
+  rejected(action(`let value = 1${casts} as u64`), "2027", /expression wrapper depth/);
+});
+
 test("distributed compiler checks record bindings, enum guards and immutable updates", () => {
   accepted(`module ${moduleName};
     struct Pair { left: u64, right: u64, }

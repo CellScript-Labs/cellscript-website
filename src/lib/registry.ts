@@ -1,4 +1,5 @@
 import registryDataJson from "../data/registry-packages.json";
+import { registryRepositoryHref } from "./registry-repository-link.mjs";
 import {
   deriveArtifactGuidance,
   type RegistryArtifactGuidance,
@@ -11,6 +12,7 @@ export {
   type RegistryMaintainerAction,
   type RegistryUsageState,
 } from "./registry-guidance";
+export { registryRepositoryHref } from "./registry-repository-link.mjs";
 
 export const registryEntryStatuses = [
   "source_published",
@@ -654,7 +656,7 @@ export function registryPackageViewFromApi(value: unknown): RegistryPackageView 
     namespace,
     name,
     description: optionalString(value.description),
-    repository: optionalString(value.repository),
+    repository: registryRepositoryHref(value.repository),
     homepage: optionalString(value.homepage),
     documentation: optionalString(value.documentation),
     registry_json_url: optionalString(value.registry_json_url),
@@ -691,7 +693,7 @@ export function toRegistryPackageView(pkg: RegistryPackage): RegistryPackageView
     namespace: pkg.namespace,
     name: pkg.name,
     description: pkg.description,
-    repository: pkg.repository,
+    repository: registryRepositoryHref(pkg.repository),
     homepage: pkg.homepage,
     documentation: pkg.documentation,
     package_path: pkg.path,
