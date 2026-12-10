@@ -133,9 +133,38 @@ for (const [name, html] of [
   ["registry submit", registrySubmitHtml],
   ["registry interface", registryInterfaceHtml],
 ]) {
+  for (const [rel, asset] of [
+    ["icon", "favicon.ico"],
+    ["icon", "favicon.svg"],
+    ["apple-touch-icon", "apple-touch-icon.png"],
+    ["manifest", "site.webmanifest"],
+  ]) {
+    expectContains(name, html, `<link rel="${rel}" href="/${asset}"`);
+    expectFile(resolve(dist, asset));
+  }
+  for (const theme of ["light", "dark"]) {
+    const asset = `icons/qins20-${theme}.svg`;
+    expectContains(name, html, `class="brand-logo brand-logo-${theme}-theme" src="/${asset}"`);
+    expectFile(resolve(dist, asset));
+  }
   expectContains(name, html, 'data-theme="light"');
   expectContains(name, html, "data-astro-rerun");
   expectContains(name, html, "cellscript-theme");
+}
+
+const manifestPath = resolve(dist, "site.webmanifest");
+if (existsSync(manifestPath)) {
+  const manifest = JSON.parse(read(manifestPath));
+  if (manifest.name !== "CellScript" || manifest.short_name !== "CellScript") {
+    fail("site manifest: expected CellScript name");
+  }
+  for (const purpose of ["any", "maskable"]) {
+    for (const sizes of ["192x192", "512x512"]) {
+      const icon = manifest.icons.find((candidate) => candidate.purpose === purpose && candidate.sizes === sizes);
+      if (!icon) fail(`site manifest: missing ${purpose} icon at ${sizes}`);
+      else expectFile(resolve(dist, icon.src));
+    }
+  }
 }
 
 for (const [name, html, eyebrow, heading, description] of [
