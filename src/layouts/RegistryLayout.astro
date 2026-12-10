@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import "../styles/registry.css";
 import SiteHeader from "../components/SiteHeader.astro";
+import SiteIcons from "../components/SiteIcons.astro";
 import SitePreferencesBootstrap from "../components/SitePreferencesBootstrap.astro";
 import { ClientRouter } from "astro:transitions";
 import { defaultLocale, translations } from "../i18n/translations";
@@ -88,9 +89,7 @@ const activeHref =
     {isTestnetSandbox && <meta name="robots" content="noindex,nofollow,noarchive" />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <link rel="icon" type="image/png" href={`${import.meta.env.BASE_URL}cellscript-logo.png`} />
-    <link rel="icon" type="image/png" media="(prefers-color-scheme: light)" href={`${import.meta.env.BASE_URL}cellscript-logo-light.png`} />
-    <link rel="icon" type="image/png" media="(prefers-color-scheme: dark)" href={`${import.meta.env.BASE_URL}cellscript-logo-dark.png`} />
+    <SiteIcons />
     <title>{title}</title>
     <SitePreferencesBootstrap />
     <script is:inline data-astro-rerun>
