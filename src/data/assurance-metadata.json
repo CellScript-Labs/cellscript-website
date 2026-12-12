@@ -1,5 +1,5 @@
 {
-  "metadata_schema_version": 79,
+  "metadata_schema_version": 80,
   "module": "cellscript::vesting",
   "target_profile": "ckb",
   "types": [
@@ -148,7 +148,7 @@
         "tokens",
         "updated_grant"
       ],
-      "estimated_cycles": 844
+      "estimated_cycles": 848
     }
   ],
   "artifact_format": "RISC-V assembly"

@@ -2,9 +2,9 @@
   "token": {
     "module": "cellscript::fungible_token",
     "target": "ckb",
-    "artifactSizeBytes": 53979,
-    "artifactHash": "ae57a9ad6afafea5",
-    "sourceHash": "0c4f46dcb7db42fd",
+    "artifactSizeBytes": 53578,
+    "artifactHash": "01bd98eb9203f6df",
+    "sourceHash": "563183b3939a1cb4",
     "compilerVersion": "0.33.0-alpha.2",
     "types": [
       {
@@ -197,9 +197,9 @@
   "nft": {
     "module": "cellscript::nft",
     "target": "ckb",
-    "artifactSizeBytes": 369617,
-    "artifactHash": "bc32dc22bb821fdd",
-    "sourceHash": "0ee6446797843fec",
+    "artifactSizeBytes": 366685,
+    "artifactHash": "1276fa8bada8157d",
+    "sourceHash": "0caf19cafba5f63a",
     "compilerVersion": "0.33.0-alpha.2",
     "types": [
       {
@@ -535,7 +535,7 @@
             "binding": "seller_payout"
           }
         ],
-        "estimatedCycles": 1488,
+        "estimatedCycles": 1492,
         "parallelizable": true
       },
       {
@@ -640,7 +640,7 @@
             "binding": "seller_payout"
           }
         ],
-        "estimatedCycles": 1540,
+        "estimatedCycles": 1544,
         "parallelizable": true
       },
       {
@@ -742,9 +742,9 @@
   "amm": {
     "module": "cellscript::amm_pool",
     "target": "ckb",
-    "artifactSizeBytes": 198917,
-    "artifactHash": "3436ad6b42cae880",
-    "sourceHash": "dc36cd2d4b02b8f6",
+    "artifactSizeBytes": 196024,
+    "artifactHash": "b9b60c0be51a812e",
+    "sourceHash": "8f4918c61f1f3188",
     "compilerVersion": "0.33.0-alpha.2",
     "types": [
       {
@@ -858,7 +858,7 @@
             "binding": "receipt"
           }
         ],
-        "estimatedCycles": 896,
+        "estimatedCycles": 1024,
         "parallelizable": false
       },
       {
@@ -920,7 +920,7 @@
             "binding": "token_out"
           }
         ],
-        "estimatedCycles": 1132,
+        "estimatedCycles": 1136,
         "parallelizable": false
       },
       {
@@ -981,7 +981,7 @@
             "binding": "receipt"
           }
         ],
-        "estimatedCycles": 1380,
+        "estimatedCycles": 1392,
         "parallelizable": false
       },
       {
@@ -1048,7 +1048,7 @@
             "binding": "token_b_out"
           }
         ],
-        "estimatedCycles": 1316,
+        "estimatedCycles": 1300,
         "parallelizable": false
       }
     ]
@@ -1056,9 +1056,9 @@
   "vesting": {
     "module": "cellscript::vesting",
     "target": "ckb",
-    "artifactSizeBytes": 140754,
-    "artifactHash": "7f0ab8f59b781a3f",
-    "sourceHash": "64634f9ce4d4f015",
+    "artifactSizeBytes": 139230,
+    "artifactHash": "85192b4b7c5299ce",
+    "sourceHash": "3ca65b4998e0361d",
     "compilerVersion": "0.33.0-alpha.2",
     "types": [
       {
@@ -1243,7 +1243,7 @@
             "binding": "updated_grant"
           }
         ],
-        "estimatedCycles": 844,
+        "estimatedCycles": 848,
         "parallelizable": true
       },
       {
@@ -1351,7 +1351,7 @@
             "binding": "admin_tokens"
           }
         ],
-        "estimatedCycles": 1020,
+        "estimatedCycles": 1000,
         "parallelizable": false
       }
     ]

@@ -39,7 +39,7 @@ function accepted(source, edition) {
     assert.equal(metadata?.module, moduleName, entrypoint);
     assert.equal(metadata?.edition, "2027", entrypoint);
     assert.equal(metadata?.actions?.length, 1, entrypoint);
-    assert.equal(metadata.metadata_schema_version, 79, entrypoint);
+    assert.equal(metadata.metadata_schema_version, 80, entrypoint);
     actionEffectFacts(metadata.actions[0]);
   }
   return results;
@@ -160,7 +160,7 @@ test("actual playground worker loads the distributed compiler and compiles an ex
   assert.equal(result.id, 17);
   assert.equal(result.payload.error_count, 0, JSON.stringify(result));
   assert.equal(result.payload.metadata.module, "worker_contract");
-  assert.equal(result.payload.metadata.metadata_schema_version, 79);
+  assert.equal(result.payload.metadata.metadata_schema_version, 80);
 });
 
 test("distributed v12 compiler executes the shared native authoring corpus", () => {
@@ -198,7 +198,7 @@ entry = ${JSON.stringify(entry)}
     const result = JSON.parse(compile_metadata_json_sources(JSON.stringify(inputs), "main.cell", "2027", undefined));
     assert.equal(result.error_count, 0, `${name}: ${JSON.stringify(result)}`);
     assert.ok(result.metadata, name);
-    assert.equal(result.metadata.metadata_schema_version, 79, name);
+    assert.equal(result.metadata.metadata_schema_version, 80, name);
     assert.equal(result.metadata.metadata_scope, "cellscript-browser-summary-v1", name);
   }
   for (const [name, message] of [
@@ -537,7 +537,7 @@ lock permit(protected wallet: Wallet) {
     assert.equal(result.error, undefined, `${entrypoint}: ${JSON.stringify(result)}`);
     if (entrypoint !== "single source") assert.equal(result.error_count, 0, JSON.stringify(result));
     const metadata = entrypoint === "single source" ? result : result.metadata;
-    assert.equal(metadata.metadata_schema_version, 79, entrypoint);
+    assert.equal(metadata.metadata_schema_version, 80, entrypoint);
     assert.equal(metadata.module, moduleName, entrypoint);
     assert.equal(metadata.metadata_scope, "cellscript-browser-summary-v1", entrypoint);
     assert.deepEqual(metadata.actions, [], entrypoint);
