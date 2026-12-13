@@ -608,3 +608,20 @@ pub action inspect(witness start: u64, witness size: u64, witness expected: Hash
   rejected(source.replace("pub action", "pub resource Pool has store, replace contention(shared) { value: u64, }\npub action"), "2027", /contention|expected/);
   rejected(source.replace("[(start, size)]", "[start], [size]"), "2027", /offset, length.*pairs/);
 });
+
+test("packed transaction frames validate every tag without exporting native signing sites", () => {
+  const source = `module ${moduleName};
+pub action inspect(witness expected: Hash) {
+    require ckb::transaction_blake2b_personalized(
+        [(0, 1, "raw"), (1, 0, "u32-le"), (1, 1, "u64-le")],
+        b"prefix", b"", b"domain",
+    ) == expected;
+}`;
+  for (const [route, report] of accepted(source, "2027")) {
+    const metadata = route === "single source" ? report : report.metadata;
+    assert.equal(metadata.metadata_scope, "cellscript-browser-summary-v1");
+    assert.equal(metadata.runtime.signing_transcripts, undefined);
+  }
+  rejected(source.replace('"u32-le"', '"u16-le"'), "2027", /literal raw, u32-le or u64-le/);
+  rejected(source.replace('(0, 1, "raw")', '(0, 1)'), "2027", /pairs or personalized triples/);
+});
