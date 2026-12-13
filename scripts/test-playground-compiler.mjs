@@ -625,3 +625,14 @@ pub action inspect(witness expected: Hash) {
   rejected(source.replace('"u32-le"', '"u16-le"'), "2027", /literal raw, u32-le or u64-le/);
   rejected(source.replace('(0, 1, "raw")', '(0, 1)'), "2027", /pairs or personalized triples/);
 });
+
+test("unsigned constants fail at their declaration even when unused", () => {
+  for (const value of ["0 as u8", "255 + 1 - 1"]) {
+    const source = `module ${moduleName};\nconst TAG: u8 = ${value};\npub action verify() {}`;
+    const results = rejected(source, "2027", /declared width|declared scalar type/);
+    for (const [route, result] of results.slice(1)) {
+      assert.equal(result.diagnostics[0].code, "E2111", route);
+    }
+  }
+  accepted(`module ${moduleName}; const TAG: u8 = 7; pub action verify() { require TAG == 7; }`, "2027");
+});
