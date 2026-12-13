@@ -97,7 +97,6 @@ function buildProvenanceView(metadata, typeNames) {
       consume: simplifySet(action.consume_set, params, typeNames),
       create: simplifySet(action.create_set, params, typeNames),
       estimatedCycles: action.estimated_cycles ?? null,
-      parallelizable: action.parallelizable ?? null,
     };
   });
   return {
@@ -208,8 +207,8 @@ if (!existsSync(CELLC)) {
 
 const sourceContract = JSON.parse(run(CELLC, ["language-contract", "--json"]));
 if (sourceContract.schema !== "cellscript-source-language-contract-v1"
-    || sourceContract.source_semantics !== "cellscript-source-semantics-2027-0.33-authoring-v14") {
-  throw new Error("website data requires the current authoring-v14 compiler; set CELLSCRIPT_COMPILER to a fresh cellc build");
+    || sourceContract.source_semantics !== "cellscript-source-semantics-2027-0.33-authoring-v16") {
+  throw new Error("website data requires the current authoring-v16 compiler; set CELLSCRIPT_COMPILER to a fresh cellc build");
 }
 
 mkdirSync(DATA_DIR, { recursive: true });

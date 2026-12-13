@@ -31,7 +31,6 @@ export interface ProvenanceAction {
   consume: ProvenanceEntry[];
   create: ProvenanceEntry[];
   estimatedCycles: number | null;
-  parallelizable: boolean | null;
 }
 
 export interface ProvenanceView {

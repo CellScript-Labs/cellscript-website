@@ -18,7 +18,7 @@ import {
 initSync({ module: readFileSync(new URL("../public/wasm/cellscript_wasm_bg.wasm", import.meta.url)) });
 
 const moduleName = "browser_byte_contract";
-const action = (body) => `module ${moduleName};\naction inspect() -> u64 {\n${body};\nreturn 0; }`;
+const action = (body) => `module ${moduleName};\npub action inspect() -> u64 {\n${body};\nreturn 0; }`;
 
 function reports(source, edition) {
   return [
@@ -39,7 +39,7 @@ function accepted(source, edition) {
     assert.equal(metadata?.module, moduleName, entrypoint);
     assert.equal(metadata?.edition, "2027", entrypoint);
     assert.equal(metadata?.actions?.length, 1, entrypoint);
-    assert.equal(metadata.metadata_schema_version, 80, entrypoint);
+    assert.equal(metadata.metadata_schema_version, 81, entrypoint);
     actionEffectFacts(metadata.actions[0]);
   }
   return results;
@@ -61,11 +61,11 @@ function rejected(source, edition, expectedMessage) {
   return results;
 }
 
-test("distributed source contract matches authoring v12 and Unicode tables", () => {
+test("distributed source contract matches authoring v16 and Unicode tables", () => {
   const contract = JSON.parse(source_language_contract_json());
   assert.equal(contract.schema, "cellscript-source-language-contract-v1");
   assert.equal(contract.edition, "2027");
-  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v14");
+  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v16");
   assert.equal(contract.identifier_unicode_version, "17.0.0");
   assert.equal(contract.max_source_bytes, 1048576);
   assert.equal(contract.compiler_version, version());
@@ -81,10 +81,10 @@ test("distributed compiler checks record bindings, enum guards and immutable upd
   accepted(`module ${moduleName};
     struct Pair { left: u64, right: u64, }
     enum Decision { Accepted(u64), Rejected, }
-    private fn choose(left: u64, right: u64) -> Decision {
+    fn choose(left: u64, right: u64) -> Decision {
       if and { left > 0, right > 0 } { Decision::Accepted(left) } else { Decision::Rejected }
     }
-    action inspect(witness amount: u64) {
+    pub action inspect(witness amount: u64) {
       let before = new Pair { left: amount, right: 2, };
       let Pair { left, .. } = before;
       require let Decision::Accepted(value) = choose(left: left, right: before.right);
@@ -93,7 +93,7 @@ test("distributed compiler checks record bindings, enum guards and immutable upd
     }`, "2027");
   rejected(`module ${moduleName};
     struct Pair { value: u64, }
-    action inspect() {
+    pub action inspect() {
       let before = new Pair { value: 7, };
       let after = new Pair { ..before, wrong: 8, };
     }`, "2027", /unknown field/);
@@ -103,7 +103,7 @@ test("authoring accepts comments and line breaks within expressions", () => {
   accepted(`module ${moduleName};
     struct Pair { value: u64, }
     fn id<T: fixed_value>(value: T) -> T { value }
-    action inspect() -> u64 {
+    pub action inspect() -> u64 {
       let item = new /* a retained
         comment */
         Pair { value: 7, };
@@ -114,18 +114,18 @@ test("authoring accepts comments and line breaks within expressions", () => {
 });
 
 test("removed authoring spellings fail in each browser entrypoint", () => {
-  rejected("module old; #[named_args] private fn choose(value: u64) -> u64 { value }", "2027", /attribute|removed/);
+  rejected("module old; #[named_args] fn choose(value: u64) -> u64 { value }", "2027", /attribute|removed/);
   rejected("module old; lock owner() -> bool { true }", "2027", /omit its return type/);
   rejected("module old; resource Note identity none { tag: u64, }", "2027", /expected/);
-  rejected("module old; action main() { transition a -> b, c -> d; }", "2027", /one `transition` edge/);
+  rejected("module old; pub action main() { transition a -> b, c -> d; }", "2027", /one `transition` edge/);
   rejected(
-    "module old; enum Choice { One, Two, } action main(witness value: Choice) { match value { Choice::One => 1 _ => 0 }; }",
+    "module old; enum Choice { One, Two, } pub action main(witness value: Choice) { match value { Choice::One => 1 _ => 0 }; }",
     "2027", /expected `,`/,
   );
-  rejected("module old; action main() { match true { _ => require true else No }; }", "2027", /inside a match arm block/);
+  rejected("module old; pub action main() { match true { _ => require true else No }; }", "2027", /inside a match arm block/);
   for (const helper of ["preserve_lock", "preserve_type"]) {
-    rejected(`module old; resource Coin has store { value: u64, }
-      action main(input before: Coin, output after: Coin) { std::cell::${helper}(after, before); }`,
+    rejected(`module old; pub resource Coin has store { value: u64, }
+      pub action main(input before: Coin, output after: Coin) { std::cell::${helper}(after, before); }`,
     "2027", /unknown stdlib pattern/);
   }
 });
@@ -154,16 +154,16 @@ test("actual playground worker loads the distributed compiler and compiles an ex
   assert.equal(typeof handler, "function");
   await handler({ data: {
     id: 17, type: "compile",
-    source: "module worker_contract; action verify(witness value: u64) { require value > 0; }",
+    source: "module worker_contract; pub action verify(witness value: u64) { require value > 0; }",
   } });
   assert.equal(result?.type, "result", JSON.stringify(result));
   assert.equal(result.id, 17);
   assert.equal(result.payload.error_count, 0, JSON.stringify(result));
   assert.equal(result.payload.metadata.module, "worker_contract");
-  assert.equal(result.payload.metadata.metadata_schema_version, 80);
+  assert.equal(result.payload.metadata.metadata_schema_version, 81);
 });
 
-test("distributed v12 compiler executes the shared native authoring corpus", () => {
+test("distributed v16 compiler executes the shared native authoring corpus", () => {
   const positive = [
     "branch-fresh", "branch-retire", "branch-pool", "branch-pool-many",
     "branch-continue-retire", "branch-retire-consume", "branch-fresh-kernel",
@@ -198,7 +198,7 @@ entry = ${JSON.stringify(entry)}
     const result = JSON.parse(compile_metadata_json_sources(JSON.stringify(inputs), "main.cell", "2027", undefined));
     assert.equal(result.error_count, 0, `${name}: ${JSON.stringify(result)}`);
     assert.ok(result.metadata, name);
-    assert.equal(result.metadata.metadata_schema_version, 80, name);
+    assert.equal(result.metadata.metadata_schema_version, 81, name);
     assert.equal(result.metadata.metadata_scope, "cellscript-browser-summary-v1", name);
   }
   for (const [name, message] of [
@@ -267,13 +267,13 @@ test("the shipped pipe cleanup example describes endpoint lifecycle only", () =>
 
 test("allocated helper results preserve subsequent context observations", () => {
   const source = `module ${moduleName};
-resource Token has store { amount: u64 }
+pub resource Token has store { amount: u64 }
 collections Work { limits { bytes: 512, allocations: 4 },
   values: Vec<u64> { items: 4 },
 }
 fn local(view: &Work) -> u64 { return view.values.get(0); }
 fn observe() -> u64 { return ckb::input::<Token>(0).data.amount; }
-action inspect() -> u64 {
+pub action inspect() -> u64 {
   let mut work = Work::new();
   work.values.push(3);
   let value = local(&work);
@@ -328,7 +328,7 @@ for (const edition of ["2027"]) {
     for (const [source, code] of [
       [`module byte_eof;\nconst BYTE: [u8; 1] = b"x`, "E1022"],
       [`module byte_eof;\nconst BYTE: [u8; 1] = b"x${String.fromCharCode(92)}`, "E1023"],
-      [`module ${moduleName};\n#[scheduler_hint(paralell)]\naction inspect() { require true; }`, "E1024"],
+      [`module ${moduleName};\n#[scheduler_hint(paralell)]\npub action inspect() { require true; }`, "E1024"],
     ]) {
       for (const [entrypoint, result] of reports(source, edition)) {
         if (entrypoint === "single source") {
@@ -347,11 +347,11 @@ for (const edition of ["2027"]) {
         assert.ok(result.diagnostics.some((item) => item.code === "E1021"), JSON.stringify(result));
       }
     }
-    accepted(`module ${moduleName};\nfn spawn(value: u64) -> u64 { return value; }\naction inspect() -> u64 { return spawn(7); }`, edition);
+    accepted(`module ${moduleName};\nfn spawn(value: u64) -> u64 { return value; }\npub action inspect() -> u64 { return spawn(7); }`, edition);
   });
   test(`${edition}: oversized fixed layouts return source diagnostics in the shipped binary`, () => {
     for (const type of ["[u64; 4294967295]", "([u8; 4294967295], u8)"]) {
-      const source = `module ${moduleName};\naction inspect(witness payload: ${type}) { }`;
+      const source = `module ${moduleName};\npub action inspect(witness payload: ${type}) { }`;
       for (const [entrypoint, result] of reports(source, edition)) {
         if (entrypoint === "single source") {
           assert.equal(typeof result.error, "string", JSON.stringify(result));
@@ -361,13 +361,13 @@ for (const edition of ["2027"]) {
         }
       }
     }
-    accepted(`module ${moduleName};\naction inspect(witness payload: [u8; 32]) { require payload[0] == 7; }`, edition);
+    accepted(`module ${moduleName};\npub action inspect(witness payload: [u8; 32]) { require payload[0] == 7; }`, edition);
   });
   test(`${edition}: same-spelled foreign definitions retain their own facts`, () => {
     const sources = [
-      { path: "main.cell", source: "module owner_labels;\npublic action send() -> u64 { return a::b::value(); }\npublic action local() -> u64 { return a__b::value(); }" },
-      { path: "a/b.cell", role: "library", source: "module a::b;\npublic fn value() -> u64 { let status = pipe_write(0, 7); return 11; }" },
-      { path: "a__b.cell", role: "library", source: "module a__b;\npublic fn value() -> u64 { return 22; }" },
+      { path: "main.cell", source: "module owner_labels;\npub action send() -> u64 { return a::b::value(); }\npub action local() -> u64 { return a__b::value(); }" },
+      { path: "a/b.cell", role: "library", source: "module a::b;\npub fn value() -> u64 { let status = pipe_write(0, 7); return 11; }" },
+      { path: "a__b.cell", role: "library", source: "module a__b;\npub fn value() -> u64 { return 22; }" },
     ];
     const report = JSON.parse(compile_metadata_json_sources(JSON.stringify(sources), "main.cell", edition, undefined));
     assert.equal(report.error_count, 0, JSON.stringify(report));
@@ -388,7 +388,7 @@ for (const edition of ["2027"]) {
   });
   for (const retired of ["Pure", "ReadOnly", "Creating", "Destroying", "Mutating"]) {
     test(`${edition}: retired declaration rejects: ${retired}`, () => {
-      rejected(action("require true").replace("action inspect", `#[effect(${retired})]\naction inspect`), edition, /effect/);
+      rejected(action("require true").replace("pub action inspect", `#[effect(${retired})]\npub action inspect`), edition, /effect/);
     });
   }
   for (const read of rawReads) {
@@ -434,7 +434,7 @@ test("source labels never acquire verifier or PIPE contracts in distributed meta
   ]) {
     const source = `module ${moduleName};
 fn ${name}(value: u64) -> u64 { return 77; }
-action inspect() -> u64 { return ${moduleName}::${name}(5); }`;
+pub action inspect() -> u64 { return ${moduleName}::${name}(5); }`;
     for (const edition of ["2027"]) {
       for (const [entrypoint, result] of accepted(source, edition)) {
         const metadata = entrypoint === "single source" ? result : result.metadata;
@@ -450,8 +450,8 @@ action inspect() -> u64 { return ${moduleName}::${name}(5); }`;
 
 
 const groupSuccessor = `module ${moduleName};
-resource Token has store, replace, relock { amount: u64 }
-action retain(
+pub resource Token has store, replace, relock { amount: u64 }
+pub action retain(
         input before: Token,
         witness recipient: ScriptHash,
         output after: Token,
@@ -509,7 +509,7 @@ entry = "retain"
 
 test("distributed compiler rejects retired group condition and relation spellings", () => {
   for (const [source, diagnostic] of [
-    [groupSuccessor.replace("action retain(", "type_script retain("), /type_script|unexpected/],
+    [groupSuccessor.replace("pub action retain(", "type_script retain("), /type_script|unexpected/],
     [groupSuccessor.replace("input before: Token,", "entry before: Token,"), /expected ':'|unsupported.*entry/],
     [groupSuccessor.replace("require observed > 0;", "verify { enforce observed > 0 }"), /verify|enforce|statement|expected/],
     [groupSuccessor.replace("type_script = same;", "identity = same;"), /identity|type_script/],
@@ -527,8 +527,8 @@ test("distributed successor checks keep Type Script, Lock and capacity explicit"
 
 test("distributed Lock group uses the ordinary lock and require grammar", () => {
   const source = `module ${moduleName};
-resource Wallet has store { amount: u64 }
-lock permit(protected wallet: Wallet) {
+pub resource Wallet has store { amount: u64 }
+pub lock permit(protected wallet: Wallet) {
         let amount = wallet.amount;
         if amount > 0 { require amount == 7; } else { require false; }
         true
@@ -537,7 +537,7 @@ lock permit(protected wallet: Wallet) {
     assert.equal(result.error, undefined, `${entrypoint}: ${JSON.stringify(result)}`);
     if (entrypoint !== "single source") assert.equal(result.error_count, 0, JSON.stringify(result));
     const metadata = entrypoint === "single source" ? result : result.metadata;
-    assert.equal(metadata.metadata_schema_version, 80, entrypoint);
+    assert.equal(metadata.metadata_schema_version, 81, entrypoint);
     assert.equal(metadata.module, moduleName, entrypoint);
     assert.equal(metadata.metadata_scope, "cellscript-browser-summary-v1", entrypoint);
     assert.deepEqual(metadata.actions, [], entrypoint);
@@ -587,4 +587,24 @@ test("every shipped example workspace compiles with its original module graph", 
     assert.equal(result.metadata.metadata_scope, "cellscript-browser-summary-v1", name);
     assert.equal(result.metadata.verified_lowering_record, undefined, name);
   }
+});
+
+test("authoring v16 admits bounded pairs and integer patterns in the distributed compiler", () => {
+  const source = `module ${moduleName};
+const HEADER: u64 = 2;
+pub action inspect(witness start: u64, witness size: u64, witness expected: Hash) -> u64 {
+    let word: [u8; HEADER + 2] = b"data";
+    require ckb::transaction_blake2b_personalized([(start, size)], word, b"", b"cs-cpc-auth-v1") == expected;
+    return match start { 0 => 1, 1 => 2, _ => 3, };
+}`;
+  const results = accepted(source, "2027");
+  for (const [route, result] of results) {
+    const metadata = route === "single source" ? result : result.metadata;
+    for (const key of ["shared_contention", "touches_shared", "parallelizable"]) {
+      assert.equal(JSON.stringify(metadata).includes(`"${key}"`), false);
+    }
+  }
+  rejected(source.replace("pub action", "public action"), "2027", /public|visibility/);
+  rejected(source.replace("pub action", "pub resource Pool has store, replace contention(shared) { value: u64, }\npub action"), "2027", /contention|expected/);
+  rejected(source.replace("[(start, size)]", "[start], [size]"), "2027", /offset, length.*pairs/);
 });

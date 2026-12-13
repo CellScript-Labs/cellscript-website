@@ -4,7 +4,7 @@
     "target": "ckb",
     "artifactSizeBytes": 53578,
     "artifactHash": "01bd98eb9203f6df",
-    "sourceHash": "563183b3939a1cb4",
+    "sourceHash": "91a74f3f7a073dd8",
     "compilerVersion": "0.33.0-alpha.2",
     "types": [
       {
@@ -76,8 +76,7 @@
             "binding": "token"
           }
         ],
-        "estimatedCycles": 572,
-        "parallelizable": true
+        "estimatedCycles": 572
       },
       {
         "name": "transfer_token",
@@ -116,8 +115,7 @@
             "binding": "next_token"
           }
         ],
-        "estimatedCycles": 336,
-        "parallelizable": true
+        "estimatedCycles": 336
       },
       {
         "name": "burn",
@@ -144,8 +142,7 @@
           }
         ],
         "create": [],
-        "estimatedCycles": 188,
-        "parallelizable": true
+        "estimatedCycles": 188
       },
       {
         "name": "merge",
@@ -189,17 +186,16 @@
             "binding": "merged"
           }
         ],
-        "estimatedCycles": 528,
-        "parallelizable": true
+        "estimatedCycles": 528
       }
     ]
   },
   "nft": {
     "module": "cellscript::nft",
     "target": "ckb",
-    "artifactSizeBytes": 366685,
-    "artifactHash": "1276fa8bada8157d",
-    "sourceHash": "0caf19cafba5f63a",
+    "artifactSizeBytes": 366518,
+    "artifactHash": "d356ab90f33942e3",
+    "sourceHash": "4d7760390500e650",
     "compilerVersion": "0.33.0-alpha.2",
     "types": [
       {
@@ -265,7 +261,7 @@
       },
       {
         "name": "Listing",
-        "kind": "Receipt",
+        "kind": "Resource",
         "capabilities": [
           "create",
           "consume",
@@ -276,7 +272,7 @@
       },
       {
         "name": "Offer",
-        "kind": "Receipt",
+        "kind": "Resource",
         "capabilities": [
           "create",
           "consume",
@@ -311,8 +307,7 @@
             "binding": "collection"
           }
         ],
-        "estimatedCycles": 240,
-        "parallelizable": true
+        "estimatedCycles": 240
       },
       {
         "name": "mint",
@@ -362,8 +357,7 @@
             "binding": "nft"
           }
         ],
-        "estimatedCycles": 668,
-        "parallelizable": true
+        "estimatedCycles": 668
       },
       {
         "name": "transfer",
@@ -402,8 +396,7 @@
             "binding": "nft_after"
           }
         ],
-        "estimatedCycles": 468,
-        "parallelizable": true
+        "estimatedCycles": 468
       },
       {
         "name": "create_listing",
@@ -441,8 +434,7 @@
             "binding": "listing"
           }
         ],
-        "estimatedCycles": 404,
-        "parallelizable": true
+        "estimatedCycles": 404
       },
       {
         "name": "cancel_listing",
@@ -469,8 +461,7 @@
           }
         ],
         "create": [],
-        "estimatedCycles": 168,
-        "parallelizable": true
+        "estimatedCycles": 168
       },
       {
         "name": "buy_from_listing",
@@ -535,8 +526,7 @@
             "binding": "seller_payout"
           }
         ],
-        "estimatedCycles": 1492,
-        "parallelizable": true
+        "estimatedCycles": 1492
       },
       {
         "name": "create_offer",
@@ -568,8 +558,7 @@
             "binding": "offer"
           }
         ],
-        "estimatedCycles": 288,
-        "parallelizable": true
+        "estimatedCycles": 288
       },
       {
         "name": "accept_offer",
@@ -640,8 +629,7 @@
             "binding": "seller_payout"
           }
         ],
-        "estimatedCycles": 1544,
-        "parallelizable": true
+        "estimatedCycles": 1544
       },
       {
         "name": "burn",
@@ -668,8 +656,7 @@
           }
         ],
         "create": [],
-        "estimatedCycles": 168,
-        "parallelizable": true
+        "estimatedCycles": 168
       },
       {
         "name": "batch_mint",
@@ -734,8 +721,7 @@
             "binding": "nft3"
           }
         ],
-        "estimatedCycles": 1348,
-        "parallelizable": true
+        "estimatedCycles": 1348
       }
     ]
   },
@@ -744,7 +730,7 @@
     "target": "ckb",
     "artifactSizeBytes": 196024,
     "artifactHash": "b9b60c0be51a812e",
-    "sourceHash": "8f4918c61f1f3188",
+    "sourceHash": "f55e0b9b3046f7d0",
     "compilerVersion": "0.33.0-alpha.2",
     "types": [
       {
@@ -777,7 +763,7 @@
       },
       {
         "name": "LPReceipt",
-        "kind": "Receipt",
+        "kind": "Resource",
         "capabilities": [
           "store",
           "create",
@@ -788,7 +774,7 @@
       },
       {
         "name": "Pool",
-        "kind": "Shared",
+        "kind": "Resource",
         "capabilities": [
           "store",
           "create",
@@ -858,8 +844,7 @@
             "binding": "receipt"
           }
         ],
-        "estimatedCycles": 1024,
-        "parallelizable": false
+        "estimatedCycles": 1024
       },
       {
         "name": "swap_a_for_b",
@@ -920,8 +905,7 @@
             "binding": "token_out"
           }
         ],
-        "estimatedCycles": 1136,
-        "parallelizable": false
+        "estimatedCycles": 1136
       },
       {
         "name": "add_liquidity",
@@ -981,8 +965,7 @@
             "binding": "receipt"
           }
         ],
-        "estimatedCycles": 1392,
-        "parallelizable": false
+        "estimatedCycles": 1392
       },
       {
         "name": "remove_liquidity",
@@ -1048,17 +1031,16 @@
             "binding": "token_b_out"
           }
         ],
-        "estimatedCycles": 1300,
-        "parallelizable": false
+        "estimatedCycles": 1300
       }
     ]
   },
   "vesting": {
     "module": "cellscript::vesting",
     "target": "ckb",
-    "artifactSizeBytes": 139230,
-    "artifactHash": "85192b4b7c5299ce",
-    "sourceHash": "3ca65b4998e0361d",
+    "artifactSizeBytes": 139223,
+    "artifactHash": "060561846885e889",
+    "sourceHash": "e15b809aad8a4640",
     "compilerVersion": "0.33.0-alpha.2",
     "types": [
       {
@@ -1091,7 +1073,7 @@
       },
       {
         "name": "VestingConfig",
-        "kind": "Shared",
+        "kind": "Resource",
         "capabilities": [
           "store",
           "create",
@@ -1102,7 +1084,7 @@
       },
       {
         "name": "VestingGrant",
-        "kind": "Receipt",
+        "kind": "Resource",
         "capabilities": [
           "store",
           "create",
@@ -1140,8 +1122,7 @@
             "binding": "config"
           }
         ],
-        "estimatedCycles": 220,
-        "parallelizable": false
+        "estimatedCycles": 220
       },
       {
         "name": "grant_vesting",
@@ -1192,8 +1173,7 @@
             "binding": "grant"
           }
         ],
-        "estimatedCycles": 680,
-        "parallelizable": false
+        "estimatedCycles": 680
       },
       {
         "name": "claim_vested",
@@ -1243,8 +1223,7 @@
             "binding": "updated_grant"
           }
         ],
-        "estimatedCycles": 848,
-        "parallelizable": true
+        "estimatedCycles": 848
       },
       {
         "name": "claim_fully_vested",
@@ -1294,8 +1273,7 @@
             "binding": "completed_grant"
           }
         ],
-        "estimatedCycles": 668,
-        "parallelizable": true
+        "estimatedCycles": 668
       },
       {
         "name": "revoke_grant",
@@ -1351,8 +1329,7 @@
             "binding": "admin_tokens"
           }
         ],
-        "estimatedCycles": 1000,
-        "parallelizable": false
+        "estimatedCycles": 1000
       }
     ]
   }
