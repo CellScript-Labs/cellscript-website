@@ -636,3 +636,16 @@ test("unsigned constants fail at their declaration even when unused", () => {
   }
   accepted(`module ${moduleName}; const TAG: u8 = 7; pub action verify() { require TAG == 7; }`, "2027");
 });
+
+test("raw transaction hashing accepts no arguments and exposes no browser signing evidence", () => {
+  const source = `module ${moduleName};
+pub action inspect(witness expected: Hash) {
+    require ckb::raw_transaction_hash_without_cell_deps() == expected;
+}`;
+  for (const [route, report] of accepted(source, "2027")) {
+    const metadata = route === "single source" ? report : report.metadata;
+    assert.equal(metadata.metadata_scope, "cellscript-browser-summary-v1");
+    assert.equal(metadata.runtime.signing_transcripts, undefined);
+  }
+  rejected(source.replace("deps()", "deps(1)"), "2027", /argument|parameter|expects/);
+});
