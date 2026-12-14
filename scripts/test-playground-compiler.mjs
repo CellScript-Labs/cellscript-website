@@ -39,7 +39,7 @@ function accepted(source, edition) {
     assert.equal(metadata?.module, moduleName, entrypoint);
     assert.equal(metadata?.edition, "2027", entrypoint);
     assert.equal(metadata?.actions?.length, 1, entrypoint);
-    assert.equal(metadata.metadata_schema_version, 81, entrypoint);
+    assert.equal(metadata.metadata_schema_version, 82, entrypoint);
     actionEffectFacts(metadata.actions[0]);
   }
   return results;
@@ -61,11 +61,11 @@ function rejected(source, edition, expectedMessage) {
   return results;
 }
 
-test("distributed source contract matches authoring v16 and Unicode tables", () => {
+test("distributed source contract matches authoring v17 and Unicode tables", () => {
   const contract = JSON.parse(source_language_contract_json());
   assert.equal(contract.schema, "cellscript-source-language-contract-v1");
   assert.equal(contract.edition, "2027");
-  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v16");
+  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v17");
   assert.equal(contract.identifier_unicode_version, "17.0.0");
   assert.equal(contract.max_source_bytes, 1048576);
   assert.equal(contract.compiler_version, version());
@@ -160,10 +160,10 @@ test("actual playground worker loads the distributed compiler and compiles an ex
   assert.equal(result.id, 17);
   assert.equal(result.payload.error_count, 0, JSON.stringify(result));
   assert.equal(result.payload.metadata.module, "worker_contract");
-  assert.equal(result.payload.metadata.metadata_schema_version, 81);
+  assert.equal(result.payload.metadata.metadata_schema_version, 82);
 });
 
-test("distributed v16 compiler executes the shared native authoring corpus", () => {
+test("distributed v17 compiler executes the shared native authoring corpus", () => {
   const positive = [
     "branch-fresh", "branch-retire", "branch-pool", "branch-pool-many",
     "branch-continue-retire", "branch-retire-consume", "branch-fresh-kernel",
@@ -198,7 +198,7 @@ entry = ${JSON.stringify(entry)}
     const result = JSON.parse(compile_metadata_json_sources(JSON.stringify(inputs), "main.cell", "2027", undefined));
     assert.equal(result.error_count, 0, `${name}: ${JSON.stringify(result)}`);
     assert.ok(result.metadata, name);
-    assert.equal(result.metadata.metadata_schema_version, 81, name);
+    assert.equal(result.metadata.metadata_schema_version, 82, name);
     assert.equal(result.metadata.metadata_scope, "cellscript-browser-summary-v1", name);
   }
   for (const [name, message] of [
@@ -537,7 +537,7 @@ pub lock permit(protected wallet: Wallet) {
     assert.equal(result.error, undefined, `${entrypoint}: ${JSON.stringify(result)}`);
     if (entrypoint !== "single source") assert.equal(result.error_count, 0, JSON.stringify(result));
     const metadata = entrypoint === "single source" ? result : result.metadata;
-    assert.equal(metadata.metadata_schema_version, 81, entrypoint);
+    assert.equal(metadata.metadata_schema_version, 82, entrypoint);
     assert.equal(metadata.module, moduleName, entrypoint);
     assert.equal(metadata.metadata_scope, "cellscript-browser-summary-v1", entrypoint);
     assert.deepEqual(metadata.actions, [], entrypoint);
@@ -589,7 +589,7 @@ test("every shipped example workspace compiles with its original module graph", 
   }
 });
 
-test("authoring v16 admits bounded pairs and integer patterns in the distributed compiler", () => {
+test("authoring v17 admits bounded pairs and integer patterns in the distributed compiler", () => {
   const source = `module ${moduleName};
 const HEADER: u64 = 2;
 pub action inspect(witness start: u64, witness size: u64, witness expected: Hash) -> u64 {
@@ -648,4 +648,13 @@ pub action inspect(witness expected: Hash) {
     assert.equal(metadata.runtime.signing_transcripts, undefined);
   }
   rejected(source.replace("deps()", "deps(1)"), "2027", /argument|parameter|expects/);
+});
+
+test("authoring v17 requires kernel capabilities and a destruction policy", () => {
+  const source = `module ${moduleName};
+    pub resource Token has consume, burn { amount: u64, }
+    pub action close(input token: Token) { destroy_singleton_type(token); }`;
+  accepted(source, "2027");
+  rejected(source.replace("consume, burn", "destroy"), "2027", /consume \+ burn/);
+  rejected(source.replace("destroy_singleton_type(token)", "destroy token"), "2027", /explicit destruction policy/);
 });
