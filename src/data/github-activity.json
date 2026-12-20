@@ -1,6 +1,13 @@
 {
   "releases": [
     {
+      "tag": "v0.40.0-alpha.1",
+      "name": "CellScript 0.40.0-alpha.1",
+      "date": "2026-12-20",
+      "body": "## CellScript 0.40 Alpha 1\n\nYou can now combine several actions in one transaction and check where each\noutput goes before signing. For exa\u2026",
+      "url": "https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-alpha.1"
+    },
+    {
       "tag": "v0.33.0",
       "name": "CellScript 0.33.0",
       "date": "2026-11-19",
@@ -13,13 +20,6 @@
       "date": "2026-11-05",
       "body": "# CellScript 0.33.0-alpha.2\n\nEdition 2027 is the sole source-language contract across the native compiler,\npackages, language services and\u2026",
       "url": "https://github.com/CellScript-Labs/CellScript/releases/tag/v0.33.0-alpha.2"
-    },
-    {
-      "tag": "v0.33.0-alpha.1",
-      "name": "CellScript 0.33.0-alpha.1",
-      "date": "2026-10-28",
-      "body": "# CellScript 0.33.0-alpha.1\n\nRelease date: 2026-10-28. This is the first 0.33 alpha. The maintainer authorized\npublication after compiler i\u2026",
-      "url": "https://github.com/CellScript-Labs/CellScript/releases/tag/v0.33.0-alpha.1"
     }
   ],
   "commits": [
