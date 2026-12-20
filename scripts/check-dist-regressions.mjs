@@ -58,6 +58,8 @@ const siteHeaderSource = resolve(root, "src", "components", "SiteHeader.astro");
 const compilerVersion = JSON.parse(read(resolve(root, "src", "data", "provenance.json"))).token.compilerVersion;
 if (!compilerVersion) throw new Error("missing compiler version for the release badge");
 const expectedReleaseTag = `v${compilerVersion}`;
+const releases = JSON.parse(read(resolve(root, "src", "data", "github-activity.json"))).releases;
+const published = releases.some(({ tag }) => tag === expectedReleaseTag);
 const compilerArtifact = JSON.parse(read(resolve(root, "src", "data", "compiler-artifact.json")));
 if (compilerArtifact.schema !== "cellscript-browser-compiler-v1" || !/^[0-9a-f]{64}$/.test(compilerArtifact.sha256)) {
   throw new Error("invalid current browser compiler artifact identity");
@@ -172,8 +174,10 @@ if (countContains(indexHtml, artworkUrl("cells.webp")) < 2) fail("the preload an
 expectContains("home", indexHtml, 'href="/registry"');
 expectContains("home", indexHtml, 'data-i18n="nav.registryBrowse"');
 expectContains("home", indexHtml, '<a class="hero-release-tag"');
-expectContains("home", indexHtml, `href="https://github.com/CellScript-Labs/CellScript/releases/tag/${expectedReleaseTag}"`);
-expectContains("home", indexHtml, `href="https://github.com/CellScript-Labs/CellScript/tree/${expectedReleaseTag}"`);
+expectContains("home", indexHtml, published
+  ? `href="https://github.com/CellScript-Labs/CellScript/releases/tag/${expectedReleaseTag}"`
+  : 'href="/docs/whats-new/"');
+expectContains("home", indexHtml, `href="https://github.com/CellScript-Labs/CellScript/tree/${published ? expectedReleaseTag : "0.40"}"`);
 expectContains("home", indexHtml, `<strong>${expectedReleaseTag}</strong>`);
 expectNotContains("home", indexHtml, '<div class="hero-release-tag"');
 expectNotContains("home", indexHtml, "v0.20.0");

@@ -8,10 +8,15 @@
  * UI renders, and provide the formatting helpers (KB, cycles, hashes).
  */
 
+import activity from "../data/github-activity.json";
 import provenance from "../data/provenance.json";
 import { combineEffectFacts, formatEffectFacts, type EffectFacts } from "./effect-facts.mjs";
 
 export const releaseTag = `v${provenance.token.compilerVersion}`;
+
+// Keep preview builds usable before their public tag exists.
+export const publishedRelease = activity.releases.find(({ tag }) => tag === releaseTag);
+export const sourceRef = publishedRelease ? releaseTag : "0.40";
 
 export interface ProvenanceEntry {
   op: string;

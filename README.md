@@ -163,7 +163,8 @@ CELLSCRIPT_REGISTRY_ROOT=/path/to/CellScript npm run prepare:registry
 
 ## Updating Live Activity Data
 
-The homepage links to the compiler version recorded in the generated examples.
+The homepage shows the compiler version recorded in the generated examples.
+It links to the upgrade guide until that version has a public release in the activity data.
 A separate snapshot of GitHub release and commit activity is stored in:
 
 ```text

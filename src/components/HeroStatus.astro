@@ -1,13 +1,12 @@
 ---
-import { links } from "../data/site";
-import { releaseTag } from "../lib/provenance";
+import { publishedRelease, releaseTag } from "../lib/provenance";
 import { defaultLocale, translations } from "../i18n/translations";
 import arrowIcon from "@phosphor-icons/core/regular/arrow-up-right.svg?raw";
 
 const t = translations[defaultLocale];
 ---
 
-<a class="hero-release-tag" href={`${links.source}/releases/tag/${releaseTag}`} target="_blank" rel="noopener noreferrer">
+<a class="hero-release-tag" href={publishedRelease?.url ?? "/docs/whats-new/"} target="_blank" rel="noopener noreferrer">
   <span class="release-pixel" aria-hidden="true"></span>
   <span data-i18n="heroStatus.release">{t.heroStatus.release}</span>
   <strong>{releaseTag}</strong>

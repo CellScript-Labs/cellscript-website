@@ -6,7 +6,7 @@ import { ClientRouter } from "astro:transitions";
 import { heroExamples, links, workflowSteps } from "../data/site";
 import { defaultLocale, translations } from "../i18n/translations";
 import { renderLine } from "../lib/highlight";
-import { provenanceForExample, formatBytes, shortHash, releaseTag } from "../lib/provenance";
+import { provenanceForExample, formatBytes, shortHash, sourceRef } from "../lib/provenance";
 import HeroStatus from "../components/HeroStatus.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteIcons from "../components/SiteIcons.astro";
@@ -24,7 +24,7 @@ import fileCode from "@phosphor-icons/core/regular/file-code.svg?raw";
 
 const t = translations[defaultLocale];
 const features = [brackets, check, cube];
-const setup = `${links.source}/tree/${releaseTag}#build-this-source-checkout`;
+const setup = `${links.source}/tree/${sourceRef}#build-this-source-checkout`;
 ---
 
 <!doctype html>

@@ -4,7 +4,7 @@ Combine several actions in one transaction and check who pays and who receives e
 
 ## Read the source identity {#edition}
 
-Start with a [token transfer](/docs/start/), then [compose multiple actions](/docs/recipe/). [Download 0.40.0-alpha.1](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-alpha.1).
+Start with a [token transfer](/docs/start/), then [compose multiple actions](/docs/recipe/). [Get the preview source](https://github.com/CellScript-Labs/CellScript/tree/0.40).
 
 Look for edition `2027` and `cellscript-source-semantics-2027-0.33-authoring-v17`. Update the native compiler, editor and browser bundle together. The hash that identifies a deployed script follows a separate contract.
 

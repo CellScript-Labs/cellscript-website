@@ -25,7 +25,8 @@ const compilerVersion = JSON.parse(readFileSync(provenancePath, "utf-8")).token.
 if (!compilerVersion) {
   fail("missing compiler version for the release badge");
 } else {
-  const releaseURL = `https://github.com/CellScript-Labs/CellScript/releases/tag/v${compilerVersion}`;
+  const activity = JSON.parse(readFileSync(resolve("src", "data", "github-activity.json"), "utf-8"));
+  const releaseURL = activity.releases.find(({ tag }) => tag === `v${compilerVersion}`)?.url ?? "/docs/whats-new/";
   const releaseTags = [...indexHtml.matchAll(/<a\b[^>]*class="hero-release-tag"[^>]*>/g)].map((match) => match[0]);
   const releaseTag = releaseTags.find((tag) => tag.includes(`href="${releaseURL}"`));
   if (!releaseTag) {

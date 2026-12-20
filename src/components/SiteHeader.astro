@@ -1,7 +1,7 @@
 ---
 import { defaultLocale, translations } from "../i18n/translations";
 import { links } from "../data/site";
-import { releaseTag } from "../lib/provenance";
+import { sourceRef } from "../lib/provenance";
 import BrandMark from "./BrandMark.astro";
 import bookOpenIcon from "@phosphor-icons/core/regular/book-open.svg?raw";
 import arrowSquareOutIcon from "@phosphor-icons/core/regular/arrow-square-out.svg?raw";
@@ -63,7 +63,7 @@ const pageMessages = { en: messages("en"), zh: messages("zh") };
       ))}
     </div>
     <div class="nav-utilities">
-      <a class="nav-utility nav-source" href={`${links.source}/tree/${releaseTag}`} target="_blank" rel="noopener noreferrer" aria-label={t.nav.source} data-i18n-aria-label="nav.source">
+      <a class="nav-utility nav-source" href={`${links.source}/tree/${sourceRef}`} target="_blank" rel="noopener noreferrer" aria-label={t.nav.source} data-i18n-aria-label="nav.source">
         <span class="nav-icon" aria-hidden="true" set:html={githubIcon}></span>
         <span class="nav-tooltip" aria-hidden="true" data-i18n="nav.source">{t.nav.source}</span>
       </a>
@@ -118,7 +118,7 @@ const pageMessages = { en: messages("en"), zh: messages("zh") };
             <span data-i18n={`nav.${key}`}>{t.nav[key]}</span>
           </a>
         ))}
-        <a class="nav-drawer-link" href={`${links.source}/tree/${releaseTag}`} target="_blank" rel="noopener noreferrer">
+        <a class="nav-drawer-link" href={`${links.source}/tree/${sourceRef}`} target="_blank" rel="noopener noreferrer">
           <span class="nav-icon" aria-hidden="true" set:html={githubIcon}></span>
           <span data-i18n="nav.source">{t.nav.source}</span>
           <span class="nav-external-mark nav-icon" aria-hidden="true" set:html={arrowSquareOutIcon}></span>

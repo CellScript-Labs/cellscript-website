@@ -1,7 +1,7 @@
 ---
 import { defaultLocale, translations } from "../i18n/translations";
 import { links } from "../data/site";
-import { releaseTag } from "../lib/provenance";
+import { sourceRef } from "../lib/provenance";
 import BrandMark from "./BrandMark.astro";
 const t = translations[defaultLocale];
 ---
@@ -19,7 +19,7 @@ const t = translations[defaultLocale];
       <a href="/fiber/">Fiber</a>
       <a href="/porting/" data-i18n="nav.translation">{t.nav.translation}</a>
       <a href="/registry" data-i18n="nav.registryBrowse">{t.nav.registryBrowse}</a>
-      <a href={`${links.source}/tree/${releaseTag}`} target="_blank" rel="noopener noreferrer" data-i18n="footer.source">{t.footer.source}</a>
+      <a href={`${links.source}/tree/${sourceRef}`} target="_blank" rel="noopener noreferrer" data-i18n="footer.source">{t.footer.source}</a>
       <a href={links.discussion} target="_blank" rel="noopener noreferrer" data-i18n="footer.discussion">{t.footer.discussion}</a>
     </div>
   </div>
