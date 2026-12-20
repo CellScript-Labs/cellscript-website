@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
+import sharp from "sharp";
 
 const failures = [];
 
@@ -54,19 +55,72 @@ const registryBrowseSource = resolve(root, "src", "pages", "registry.astro");
 const registryLayoutSource = resolve(root, "src", "layouts", "RegistryLayout.astro");
 const registryPackageDetailSource = resolve(root, "src", "components", "RegistryPackageDetail.astro");
 const siteHeaderSource = resolve(root, "src", "components", "SiteHeader.astro");
-const wikiRoot = resolve(root, "..", "docs", "wiki");
-const expectedReleaseTag = JSON.parse(read(resolve(root, "src", "data", "github-activity.json"))).releases?.[0]?.tag;
-if (!expectedReleaseTag) throw new Error("latest stable GitHub release tag is missing from the activity snapshot");
+const compilerVersion = JSON.parse(read(resolve(root, "src", "data", "provenance.json"))).token.compilerVersion;
+if (!compilerVersion) throw new Error("missing compiler version for the release badge");
+const expectedReleaseTag = `v${compilerVersion}`;
 const compilerArtifact = JSON.parse(read(resolve(root, "src", "data", "compiler-artifact.json")));
 if (compilerArtifact.schema !== "cellscript-browser-compiler-v1" || !/^[0-9a-f]{64}$/.test(compilerArtifact.sha256)) {
   throw new Error("invalid current browser compiler artifact identity");
 }
 const expectedWasmSha256 = compilerArtifact.sha256;
 
+const logoUrl = theme => artworkUrl(`cellscript-logo-${theme}.png`).replace("cellscript-logo-", "brand/");
+
+const artworkUrl = file => {
+  const path = resolve(dist, file);
+  expectFile(path);
+  if (!existsSync(path)) return "/" + file;
+  return "/" + file + "?v=" + createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12);
+};
+
+const checkLayers = (name, html, folder) => {
+  const layers = [...html.matchAll(/<img [^>]*src="([^"]+)"/g)]
+    .map(match => match[1]).filter(url => url.startsWith("/" + folder + "/"));
+  for (const url of new Set(layers)) {
+    const file = url.slice(1).split("?")[0];
+    if (artworkUrl(file) !== url) fail(name + " has a stale image URL for " + file);
+  }
+  return layers.length;
+};
+
 expectFile(distIndex);
 expectFile(dist404);
 expectFile(distDocsIndex);
 expectFile(distPlaygroundIndex);
+for (const [route, artwork] of [["defi", "pool"], ["fiber", "fiber"]]) {
+  const page = resolve(dist, route, "index.html");
+  expectFile(page);
+  if (!existsSync(page)) continue;
+  const content = read(page);
+  const html = content.match(/<cell-story\b[\s\S]*?<\/cell-story>/)?.[0] ?? "";
+  expectContains(route, html, 'data-story="' + route + '"');
+  expectContains(route, html, "data-play");
+  for (const step of [0, 1, 2]) {
+    expectContains(route, html, 'data-chapter="' + step + '"');
+    expectContains(route, html, 'id="caption-' + step + '"');
+    expectContains(route, html, 'aria-describedby="caption-' + step + '"');
+  }
+  if (route === "defi") {
+    for (const [step, [a, b]] of [[100, 234], [50, 249], [100, 249]].entries()) {
+      const pair = html.split('data-check="' + step + '"')[1]?.split("</div>")[0] ?? "";
+      expectContains("trade step " + step, pair, a + " A");
+      expectContains("trade step " + step, pair, b + " B");
+    }
+    if (countContains(content, " data-reserve>") !== 2) fail("swap must show both reserves");
+  } else {
+    expectContains(route, html, "FiberToken");
+    const balances = [...html.matchAll(/data-balance="(\d)">(\d+)<\/span>/g)]
+      .map(([, step, amount]) => step + "=" + amount);
+    if (balances.join(",") !== "0=8,1=7,2=6,3=5,0=5,1=6,2=7,3=8") {
+      fail("the three payments must move one token each and conserve all 13 tokens");
+    }
+    const assets = [...content.matchAll(/data-asset="([^"]+)"/g)].map(match => match[1]);
+    if (new Set(assets).size !== 7) fail("expected seven distinct Fiber asset examples");
+    for (const asset of assets) expectContains("asset model", content, 'id="' + asset + '"');
+  }
+  expectContains(route, html, artworkUrl("stories/" + artwork + ".webp"));
+  if (!checkLayers(route, html, "stories")) fail(route + " has no illustration");
+}
 expectFile(distRegistryIndex);
 expectFile(distRegistrySubmitIndex);
 expectFile(distRegistryApiIndex);
@@ -91,7 +145,6 @@ const registryApiHtml = existsSync(distRegistryApiIndex) ? read(distRegistryApiI
 const registryInterfaceHtml = existsSync(distRegistryInterfaceIndex) ? read(distRegistryInterfaceIndex) : "";
 const registryManageHtml = existsSync(distRegistryManageIndex) ? read(distRegistryManageIndex) : "";
 const playgroundWorker = existsSync(distPlaygroundWorker) ? read(distPlaygroundWorker) : "";
-const docsSourceText = existsSync(docsSource) ? read(docsSource) : "";
 const registrySubmitSourceText = existsSync(registrySubmitSource) ? read(registrySubmitSource) : "";
 const registryBrowseSourceText = existsSync(registryBrowseSource) ? read(registryBrowseSource) : "";
 const registryLayoutSourceText = existsSync(registryLayoutSource) ? read(registryLayoutSource) : "";
@@ -115,14 +168,18 @@ const jsText = existsSync(cssDir)
 if (!cssText) fail("dist/_astro: no generated CSS found");
 if (!jsText) fail("dist/_astro: no generated JavaScript found");
 
+if (countContains(indexHtml, artworkUrl("cells.webp")) < 2) fail("the preload and cover must use the same render");
+expectContains("home", indexHtml, 'href="/registry"');
+expectContains("home", indexHtml, 'data-i18n="nav.registryBrowse"');
 expectContains("home", indexHtml, '<a class="hero-release-tag"');
 expectContains("home", indexHtml, `href="https://github.com/CellScript-Labs/CellScript/releases/tag/${expectedReleaseTag}"`);
+expectContains("home", indexHtml, `href="https://github.com/CellScript-Labs/CellScript/tree/${expectedReleaseTag}"`);
 expectContains("home", indexHtml, `<strong>${expectedReleaseTag}</strong>`);
 expectNotContains("home", indexHtml, '<div class="hero-release-tag"');
 expectNotContains("home", indexHtml, "v0.20.0");
-expectContains("404", notFoundHtml, "/registry/package/");
-expectContains("404", notFoundHtml, 'target.searchParams.set("namespace"');
-expectContains("404", notFoundHtml, 'target.searchParams.set("name"');
+expectNotContains("404", notFoundHtml, "window.location.replace(");
+if (existsSync(resolve(dist, "learn"))) fail("Unexpected redirect at /learn/");
+expectContains("404", notFoundHtml, 'href="/docs/"');
 
 for (const [name, html] of [
   ["home", indexHtml],
@@ -133,19 +190,15 @@ for (const [name, html] of [
   ["registry submit", registrySubmitHtml],
   ["registry interface", registryInterfaceHtml],
 ]) {
-  for (const [rel, asset] of [
-    ["icon", "favicon.ico"],
-    ["icon", "favicon.svg"],
-    ["apple-touch-icon", "apple-touch-icon.png"],
-    ["manifest", "site.webmanifest"],
-  ]) {
-    expectContains(name, html, `<link rel="${rel}" href="/${asset}"`);
-    expectFile(resolve(dist, asset));
-  }
+  expectContains(name, html, `<link rel="apple-touch-icon" href="${artworkUrl("cellscript-logo-light.png")}"`);
+  expectContains(name, html, '<link rel="manifest" href="/site.webmanifest"');
+  expectFile(resolve(dist, "site.webmanifest"));
+  expectFile(resolve(dist, "cellscript-logo.png"));
   for (const theme of ["light", "dark"]) {
-    const asset = `icons/qins20-${theme}.svg`;
-    expectContains(name, html, `class="brand-logo brand-logo-${theme}-theme" src="/${asset}"`);
+    const asset = `cellscript-logo-${theme}.png`;
+    expectContains(name, html, `class="brand-logo brand-logo-${theme}-theme" src="${logoUrl(theme)}"`);
     expectFile(resolve(dist, asset));
+    expectFile(resolve(dist, "brand", theme + ".png"));
   }
   expectContains(name, html, 'data-theme="light"');
   expectContains(name, html, "data-astro-rerun");
@@ -158,27 +211,28 @@ if (existsSync(manifestPath)) {
   if (manifest.name !== "CellScript" || manifest.short_name !== "CellScript") {
     fail("site manifest: expected CellScript name");
   }
-  for (const purpose of ["any", "maskable"]) {
-    for (const sizes of ["192x192", "512x512"]) {
-      const icon = manifest.icons.find((candidate) => candidate.purpose === purpose && candidate.sizes === sizes);
-      if (!icon) fail(`site manifest: missing ${purpose} icon at ${sizes}`);
-      else expectFile(resolve(dist, icon.src));
-    }
+  if (!manifest.icons.some((icon) => icon.src === "cellscript-logo.png" && icon.sizes === "512x512")) {
+    fail("site manifest: missing original CellScript icon");
   }
+  for (const icon of manifest.icons) expectFile(resolve(dist, icon.src));
 }
 
+expectFile(resolve(dist, "registry-art/package.webp"));
 for (const [name, html, eyebrow, heading, description] of [
-  ["registry", registryHtml, "Discover", "Find CKB artifacts you can inspect and use.", "Search packages, deployed Scripts, reproducible builds and templates, then open the evidence behind each release."],
-  ["registry submit", registrySubmitHtml, "Publish", "Move a checked artifact into the Registry.", "Start in cellc, approve one scoped permission with your CKB wallet, and let the CLI finish the release."],
-  ["registry interface", registryInterfaceHtml, "Lock Script interface", "Resolve LS-IDL from a deployed Script.", "Fetch the exact interface bytes bound to a CKB code hash and verify the executable's SHA-256 suffix commitment."],
-  ["registry api", registryApiHtml, "Developer API", "Read Registry evidence through one stable API.", "Query artifacts, releases, deployments and LS-IDL without a wallet; use scoped authorisation only for writes."],
+  ["registry", registryHtml, "Discover", "CKB artifact registry", "Explore packages, deployed scripts, reproducible builds and templates. See how each release was verified."],
+  ["registry submit", registrySubmitHtml, "Publish", "Publish an artifact", "Start with cellc. Approve one permission in your CKB wallet and the CLI will finish publishing."],
+  ["registry interface", registryInterfaceHtml, "Lock Script interface", "Look up LS-IDL", "Use a deployed script’s CKB code hash to retrieve and verify its original interface bytes."],
+  ["registry api", registryApiHtml, "Developer API", "Registry API", "Read artifacts, releases, deployments and LS-IDL without a wallet. Only writes need scoped authorisation."],
 ]) {
   expectContains(name, html, `>${eyebrow}</span>`);
   expectContains(name, html, `>${heading}</h1>`);
   expectContains(name, html, description);
   expectContains(name, html, "data-registry-hero");
+  expectContains(name, html, "registry-art");
+  expectContains(name, html, artworkUrl("registry-art/package.webp"));
+  if (checkLayers(name, html, "registry-art") < 2) fail(name + ": missing artwork layers");
   expectContains(name, html, "registry-network-card");
-  expectContains(name, html, "Persistent, production-facing records");
+  expectContains(name, html, "Registry records on the main network");
   expectNotContains(name, html, 'data-astro-transition-persist="registry-header"');
   expectContains(name, html, 'data-astro-transition-persist="registry-environment"');
   expectContains(name, html, 'data-astro-transition-persist="registry-tabs"');
@@ -379,8 +433,7 @@ for (const retiredStage of ["payload", "signature", "capability", "namespace"]) 
 expectContains("registry submit", registrySubmitHtml, 'form="registry-submit-form"');
 expectContains("registry submit", registrySubmitHtml, 'data-publish-step data-state="locked" aria-labelledby="registry-publish-heading" hidden');
 
-expectContains("playground bundle", jsText, expectedWasmSha256);
-expectContains("playground bundle", jsText, 'cellscript_version = ">=0.33.0-alpha.2"');
+expectContains("playground bundle", jsText, 'cellscript_version = ">=0.40.0-alpha.1"');
 expectContains("playground bundle", jsText, 'edition = "2027"');
 expectNotContains("playground bundle", jsText, 'cellscript_version = "0.20.0-rc.1"');
 expectContains("playground worker", playgroundWorker, 'new URL(self.location.href).searchParams.get("v")');
@@ -404,14 +457,58 @@ expectContains("playground worker", playgroundWorker, 'cache: "force-cache"');
 expectContains("playground worker recovery bundle", jsText, "compiler_load_timeout");
 expectNotContains("playground", playgroundHtml.toLowerCase(), "command palette");
 
-const playgroundI18nAssignments = countContains(playgroundHtml, "window.__CELLSCRIPT_I18N__ =");
-if (playgroundI18nAssignments !== 1) {
-  fail(`playground: expected one i18n payload, found ${playgroundI18nAssignments}`);
+const standaloneReport = "porting/report/index.html";
+const portingRedirects = new Map([
+  ["translation/index.html", "/porting/"],
+  ["translation/report/index.html", "/porting/report/"],
+]);
+// Site pages use the shared icon and one dictionary. The downloadable
+// report is self-contained and already contains both languages.
+for (const file of readdirSync(dist, { recursive: true }).filter(name => name.endsWith(".html"))) {
+  const html = read(resolve(dist, file));
+  if (portingRedirects.has(file)) {
+    expectContains(file, html, 'http-equiv="refresh"');
+    expectContains(file, html, `url=${portingRedirects.get(file)}`);
+  } else if (file !== standaloneReport) {
+    expectContains(file, html, `<link rel="icon" type="image/png" sizes="64x64" href="${artworkUrl("favicon.png")}"`);
+    if (countContains(html, 'rel="icon"') !== 1) fail(`${file}: ambiguous tab icon selection`);
+    const assignments = countContains(html, "window.__CELLSCRIPT_I18N__ =");
+    if (assignments !== 1) fail(`${file}: expected one i18n payload, found ${assignments}`);
+  }
+  const budget = file.startsWith("registry/") ? 50_000 : file.startsWith("playground/") ? 40_000 : 30_000;
+  // The downloadable report embeds the measurements so it also works offline.
+  // Preserve the page budget independently of this optional appendix.
+  const appendix = file === standaloneReport ? html.indexOf('<div id="costs">') : -1;
+  if (appendix >= 0 && gzipSync(html.slice(appendix)).byteLength > 256 * 1024) {
+    fail("translation report: offline cost appendix exceeds 256 KiB gzip");
+  }
+  const size = gzipSync(appendix < 0 ? html : html.slice(0, appendix)).byteLength;
+  if (size > budget) fail(`${file}: compressed HTML ${size} bytes exceeds ${budget} bytes`);
 }
-const playgroundHtmlGzipBytes = gzipSync(playgroundHtml).byteLength;
-if (playgroundHtmlGzipBytes > 70_000) {
-  fail(`playground: compressed HTML ${playgroundHtmlGzipBytes} bytes exceeds the 70000-byte startup budget`);
+const tabIcon = readFileSync(resolve(dist, "favicon.png"));
+if (!readFileSync(resolve(dist, "favicon.ico")).subarray(22).equals(tabIcon)) {
+  fail("the ICO fallback must use the same icon as the tab");
 }
+for (const background of ["white", "#232323"]) {
+  const pixels = await sharp(tabIcon).flatten({ background }).resize(16, 16)
+    .greyscale().raw().toBuffer();
+  // Check the glyph and inset, without letting the outer frame pass the test.
+  const center = pixels.filter((_, i) => i % 16 >= 3 && i % 16 < 13 && i >= 80 && i < 176);
+  if (Math.min(...center) > 130 || Math.max(...center) < 225) {
+    fail(`tab icon loses its central mark at 16px on ${background}`);
+  }
+}
+for (const theme of ["light", "dark"]) {
+  const png = readFileSync(resolve(dist, "brand", theme + ".png"));
+  if (png.readUInt32BE(16) !== 96 || png.readUInt32BE(20) !== 96 || png.length > 16_384) {
+    fail(`${theme} navigation icon must be a 96px thumbnail within 16 KiB`);
+  }
+}
+// The page starts the worker before the editor script loads. Verify the
+// actual launch URL, including both the compiler and loader revisions.
+const workerHash = createHash("sha256").update(playgroundWorker).digest("hex").slice(0, 12);
+expectContains("playground", playgroundHtml, `data-compiler-worker="/playground-worker.js?v=${expectedWasmSha256}&amp;worker=${workerHash}"`);
+expectContains("playground worker", playgroundWorker, "actualHash !== COMPILER_ASSET_VERSION");
 
 if (existsSync(distWasm)) {
   const wasmBytes = readFileSync(distWasm);
@@ -429,7 +526,7 @@ const exampleCopyCount = countContains(indexHtml, "landing-example-copy");
 if (exampleCopyCount < 4) fail(`home: expected at least 4 landing-example-copy layers, found ${exampleCopyCount}`);
 
 for (const token of [
-  "--image-caption-bg",
+  "--accent-surface",
   ".hero-release-tag:hover",
   ".value-card-copy",
   ".landing-example-copy",
@@ -442,21 +539,16 @@ for (const token of [
   ".registry-hero",
   ".registry-network-card",
   ".registry-tool-route",
-  "text-shadow:none",
-  "text-wrap:normal",
+  ".cover h1",
+  ".source-preview",
+  ".compiler-flow",
+  ".docs-sidebar",
 ]) {
   expectContains("generated CSS", cssText, token);
 }
 
-const newDocSlugs = [
-  "tutorial-09-action-model-and-canonical-syntax",
-  "tutorial-13-agentic-loops-and-cellscript-mcp",
-];
-
-const oldDocSlugs = [
-  "tutorial-09-action-model-and-0-13-syntax",
-  "tutorial-13-agentic-loops-and-cellc-mcp",
-];
+const newDocSlugs = ["actions", "mcp", "recipe", "batches", "fiber", "finance", "protocol-bundle", "proofs"];
+const oldDocSlugs = ["tutorial-09-action-model-and-0-13-syntax", "tutorial-13-agentic-loops-and-cellc-mcp", "sources"];
 
 for (const slug of newDocSlugs) {
   expectDir(resolve(dist, "docs", slug));
@@ -465,20 +557,13 @@ for (const slug of newDocSlugs) {
 
 for (const slug of oldDocSlugs) {
   if (existsSync(resolve(dist, "docs", slug))) fail(`dist/docs: stale generated slug ${slug}`);
-  expectNotContains("docs index", docsHtml, slug);
-  expectNotContains("home", indexHtml, slug);
+  expectNotContains("docs index", docsHtml, "/docs/" + slug + "/");
+  expectNotContains("home", indexHtml, "/docs/" + slug + "/");
 }
 
 const orderChecks = [
-  [
-    "/docs/tutorial-03-resources-and-cell-effects/",
-    "/docs/tutorial-09-action-model-and-canonical-syntax/",
-    "/docs/tutorial-10-standard-library/",
-  ],
-  [
-    "/docs/tutorial-13-agentic-loops-and-cellscript-mcp/",
-    "/docs/ckb-glossary/",
-  ],
+  ["/docs/resources/", "/docs/actions/", "/docs/standard-library/"],
+  ["/docs/mcp/", "/docs/recipe/", "/docs/settlement/", "/docs/fiber/", "/docs/glossary/"],
 ];
 
 for (const chain of orderChecks) {
@@ -497,22 +582,158 @@ for (const chain of orderChecks) {
   }
 }
 
-const docsOrderMatch = docsSourceText.match(/const docsOrder = \[([\s\S]*?)\] as const;/);
-if (!docsOrderMatch) {
-  fail("src/lib/docs.ts: could not find docsOrder");
-} else {
-  const docsOrder = [...docsOrderMatch[1].matchAll(/"([^"]+\.md)"/g)].map((match) => match[1]);
-  for (const file of docsOrder) {
-    if (existsSync(wikiRoot) && !existsSync(resolve(wikiRoot, file))) {
-      fail(`src/lib/docs.ts: docsOrder entry does not exist in docs/wiki: ${file}`);
+expectFile(resolve(dist, "docs", "search.json"));
+const research = read(resolve(dist, "porting", "index.html"));
+const report = read(resolve(dist, standaloneReport));
+const comparison = JSON.parse(read(resolve(root, "src/data/translation/matrix.json")));
+const secondBatch = JSON.parse(read(resolve(root, "src/data/translation/second-batch.json")));
+const costs = JSON.parse(read(resolve(root, "src/data/translation/costs.json")));
+const previousBuilds = JSON.parse(read(resolve(root, "src/data/translation/history.json")));
+const allPanels = Object.values(costs.results).flatMap(r => r.panels);
+const executed = kind => allPanels.filter(panel => panel.kind === kind).flatMap(p => p.samples);
+if (executed("group").length !== 1655 || executed("group").some(s => s.translatedExit != null)) {
+  fail("translation: expected 1,655 matched numeric group exits");
+}
+if (executed("signed").length !== 96 || executed("signed").some(s => s.exit !== 0)) {
+  fail("translation: expected 96 committed transaction pairs");
+}
+if (executed("weighted").reduce((n, s) => n + s.weight, 0) !== 12893) {
+  fail("translation: Session replay weights changed");
+}
+const historyTotal = key => Object.values(previousBuilds).reduce((n, h) => n + h[key], 0);
+if (historyTotal("entries") !== 69 || historyTotal("passed") !== 480 || historyTotal("skipped") !== 348) {
+  fail("translation: historical SDK and entry counts must retain their original scope");
+}
+const spv = costs.results["bitcoin-spv"].panels[0].samples;
+if (spv.length !== 66 || spv.filter(s => s.cellscript.bytes - s.rust.bytes === 37).length !== 62 ||
+    spv.filter(s => s.cellscript.externalStack != null).length !== 23) {
+  fail("translation: distinguish SPV dependencies from actual proof invocations");
+}
+const extensions = costs.results.spore.panels.find(p => p.kind === "mapping").samples;
+if (extensions.length !== 87 || extensions.filter(s => s.translatedExit != null).length !== 16) {
+  fail("translation: native Spore mapping must stay separate");
+}
+const didTx = costs.results["did-contracts"].panels.find(p => p.kind === "tx");
+const didRejected = didTx.samples.filter(s => s.exit !== 0);
+if (didRejected.length !== 401 || didRejected.some(s => s.rust.tx != null || s.cellscript.tx != null)) {
+  fail("translation: DID rejections have no reported whole-transaction cycles");
+}
+expectContains("translation", research, 'href="/porting/report/"');
+expectContains("translation", research, 'rel="canonical" href="https://cellscript.dev/porting/"');
+expectContains("translation", research, 'download="CellScript-Porting-Programme.html"');
+expectContains("translation", research, '<title data-i18n-meta="translation.title">The CellScript Porting Programme</title>');
+expectContains("translation", research, '<span lang="en">The CellScript<br> <em>Porting Programme</em></span>');
+expectContains("translation report", report, "<title>The CellScript Porting Programme</title>");
+expectContains("translation report", report, "<h1>The CellScript Porting Programme</h1>");
+expectContains("home", indexHtml, 'data-i18n="nav.translation">Porting</span>');
+expectContains("translation", research, 'id="comparison"');
+expectNotContains("translation", research, "Migration report");
+expectNotContains("translation", research, "迁移报告");
+const allComparisons = [...comparison, ...secondBatch];
+const pairedCases = allComparisons.reduce((sum, row) => sum + row.cases, 0) - 4 - 6;
+const formattedCases = pairedCases.toLocaleString("en-US");
+expectContains("translation", research, `<dd>${formattedCases}</dd>`);
+expectContains("translation report", report, `${formattedCases} paired cases`);
+expectContains("translation report", report, `${formattedCases} 组对照用例`);
+expectContains("translation report", report, `${allComparisons.length} contract comparisons`);
+expectContains("translation report", report, `${allComparisons.length} 项合约对比`);
+if (pairedCases !== 1645 || allComparisons.length !== 64) fail("translation: unexpected matrix coverage");
+expectContains("translation", research, "<dd>96</dd>");
+expectNotContains("translation", research, 'id="cost-samples"');
+for (const value of [costs.compiler, 'id="costs"', 'id="history"', 'id="cost-samples"',
+  "250,804,287", "236,433", "85,151", "10,398,172", "1.231×", "49,221,792", "39,655,177",
+  "24,954", "1,866,608", "11,912,200,000,000", "357,943,110", "113,231,966", "273,902", "3,079", "58,168,566", "n.m. 未测"]) {
+  expectContains("translation report", report, value);
+}
+const repositories = Map.groupBy(allComparisons, row => new URL(row.evidence).pathname.split("/")[2]);
+if (repositories.size !== 20) {
+  fail("translation: expected 20 distinct projects");
+}
+for (const [name, page] of [["translation", research], ["translation report", report]]) {
+  expectContains(name, page, 'id="contract-matrix"');
+  expectContains(name, page, `${allComparisons.length} contract comparisons across 20 repositories`);
+  expectContains(name, page, `20 个仓库，${allComparisons.length} 项合约对比`);
+  if (countContains(page, '<tbody data-repo=') !== repositories.size ||
+      countContains(page, 'class="gt-bars"') !== repositories.size + allComparisons.length) {
+    fail(`${name}: expected one summary per repository and every contract comparison`);
+  }
+  for (const key of ["name", "contracts", "cases", "original", "cellscript", "change"]) {
+    expectContains(name, page, `data-sort="${key}"`);
+  }
+  for (const [repo, rows] of repositories) {
+    const slug = repo.slice("cellscript-".length);
+    const group = page.split(`<tbody data-repo="${slug}">`)[1]?.split("</tbody>")[0] ?? "";
+    const pin = new URL(rows[0].evidence).pathname.split("/")[4];
+    const base = `https://github.com/CellScript-Labs/${repo}/blob/${pin}/`;
+    if (!/^[0-9a-f]{40}$/.test(pin) || rows.some(row => !row.evidence.startsWith(base))) {
+      fail(`${name}: expected a single pinned evidence revision for ${repo}`);
+    }
+    const record = costs.results[slug];
+    const groups = record.panels.filter(p => p.kind === "group");
+    if (record.head !== pin || record.base !== base || groups.length !== rows.length) {
+      fail(name + ": evidence mismatch in " + repo);
+    }
+    for (const [i, row] of rows.entries()) {
+      const samples = groups[i].samples;
+      const cycles = side => samples.reduce((n, s) => n + s[side].group, 0);
+      if (row.en !== groups[i].en || row.cases !== samples.length ||
+          row.original !== cycles("rust") || row.cellscript !== cycles("cellscript")) {
+        fail(name + ": group costs do not match " + repo + " " + row.en);
+      }
+    }
+    expectContains(name, group, 'href="' + base + record.guide + '"');
+    expectContains(name, group, 'href="' + (page === report ? "" : "/porting/report/") + '#cost-' + slug + '"');
+    if (page === report) {
+      expectContains(name, report, 'id="cost-' + slug + '"');
+      for (const { paths } of record.panels) {
+        for (const path of paths) expectContains(name, report, 'href="' + base + path + '"');
+      }
+      expectContains(name, report, "/tree/" + previousBuilds[slug].rev + "/research/checked-v17");
+    }
+    if (slug === "ickb") {
+      expectContains(name, group, 'data-contracts="3" data-cases="228" data-original="28236856" data-cellscript="19645569"');
+      expectContains(name, group, 'data-cases="149" data-original="23703705" data-cellscript="16061878"');
+    }
+    if (slug === "session-kit") {
+      expectContains(name, group, 'data-contracts="1" data-cases="31"');
+      expectContains(name, group, "12,893");
+      expectContains(name, group, "250,804,287");
+      expectContains(name, group, "203,671,738");
+    }
+    const sum = key => rows.reduce((total, row) => total + row[key], 0);
+    const cases = { "nostr-binding": 44, "time-scripts": 86 }[slug] ?? sum("cases");
+    expectContains(name, group, `href="https://github.com/CellScript-Labs/${repo}"`);
+    expectContains(name, group, `data-contracts="${rows.length}" data-cases="${cases}" data-original="${sum("original")}" data-cellscript="${sum("cellscript")}"`);
+    if (countContains(group, 'class="gt-contract"') !== rows.length) fail(`${name}: wrong contract count for ${repo}`);
+    for (const row of rows) {
+      expectContains(name, group, `href="${row.evidence}"`);
+      expectContains(name, group, `data-cases="${row.cases}" data-original="${row.original}" data-cellscript="${row.cellscript}"`);
     }
   }
-  for (const stale of [
-    "Tutorial-09-Action-Model-and-0-13-Syntax.md",
-    "Tutorial-13-Agentic-Loops-and-cellc-mcp.md",
-  ]) {
-    if (docsOrder.includes(stale)) fail(`src/lib/docs.ts: stale docsOrder entry ${stale}`);
+  for (const interactive of ["gt-tabs", "gt-batches", "gt-pager", "gt-pagination", "batch-1-page", "batch-2-page", "<select", "data-entry=", "data-csv", "numeric_exit_differences"]) {
+    expectNotContains(name, page, interactive);
   }
+}
+if (/<script\b[^>]*\bsrc=/i.test(report)) fail("translation report: sorting must work offline");
+expectNotContains("translation report", report, 'rel="stylesheet"');
+for (const control of ["data-motion", "gt-voyage-controls", "data-chapter", "gt-shore"]) {
+  expectNotContains("translation", research, control);
+}
+if ((research.match(/class="gt-ship"/g) ?? []).length !== 10) {
+  fail("translation: expected ten ships in the voyage");
+}
+for (let i = 0; i < 10; i++) {
+  expectContains("translation", research, artworkUrl(`translation/house${i}.webp`));
+}
+for (const asset of ["old", "new", "sail"]) {
+  expectContains("translation", research, artworkUrl(`translation/${asset}.webp`));
+}
+expectContains("home", indexHtml, 'href="/porting/"');
+if (countContains(indexHtml, 'class="nav-porting-star" aria-hidden="true">★</span>') !== 2) {
+  fail("home: desktop and mobile navigation must both show a Porting star");
+}
+for (const slug of readdirSync(resolve(dist, "docs"))) {
+  if (slug.startsWith("tutorial-")) fail("Retired tutorial path " + slug);
 }
 
 if (failures.length) {
@@ -521,5 +742,5 @@ if (failures.length) {
 }
 
 console.log(
-  `dist regressions ok (${basename(distIndex)}, ${newDocSlugs.length} renamed docs, ${valueCopyCount} value layers, ${exampleCopyCount} example layers)`,
+  `dist regressions ok (${basename(distIndex)}, ${newDocSlugs.length} core guides, ${valueCopyCount} value layers, ${exampleCopyCount} example layers)`,
 );

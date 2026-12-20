@@ -4,6 +4,10 @@ export default defineConfig({
   site: "https://cellscript.dev",
   base: "/",
   output: "static",
+  redirects: {
+    "/translation": "/porting/",
+    "/translation/report": "/porting/report/",
+  },
   devToolbar: {
     enabled: false,
   },

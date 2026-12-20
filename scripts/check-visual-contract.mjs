@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 const root = resolve(".");
 const globalCss = readFileSync(resolve(root, "src/styles/global.css"), "utf8");
 const registryCss = readFileSync(resolve(root, "src/styles/registry.css"), "utf8");
+const playgroundCss = readFileSync(resolve(root, "src/styles/playground.css"), "utf8");
 const playgroundPage = readFileSync(resolve(root, "src/pages/playground.astro"), "utf8");
 const visualSources = [
   "src/pages/index.astro",
@@ -11,6 +12,7 @@ const visualSources = [
   "src/pages/registry/submit.astro",
   "src/pages/registry/manage.astro",
   "src/components/HeroStatus.astro",
+  "src/components/SiteFooter.astro",
 ].map((path) => readFileSync(resolve(root, path), "utf8")).join("\n");
 const lightMarker = ':root[data-theme="light"] {';
 const lightStart = globalCss.indexOf(lightMarker);
@@ -57,13 +59,22 @@ const contrast = (foreground, background) => {
 
 for (const [theme, block] of [["dark", darkTokens], ["light", lightTokens]]) {
   const background = readOklch(block, "bg");
-  for (const token of ["status-warning-text", "status-danger-text", "sandbox-text", "accent"]) {
+  for (const token of ["status-warning-text", "status-danger-text", "sandbox-text"]) {
     const ratio = contrast(readOklch(block, token), background);
     if (ratio < 4.5) throw new Error(`${theme} --${token} contrast ${ratio.toFixed(2)} is below 4.5:1`);
   }
-  const primaryRatio = contrast(readOklch(block, "primary-contrast"), readOklch(block, "accent"));
-  if (primaryRatio < 4.5) {
-    throw new Error(`${theme} primary button contrast ${primaryRatio.toFixed(2)} is below 4.5:1`);
+  for (const name of ["accent", "accent-strong", "substrate-accent", "substrate-accent-dim", "token-cell-effect", "token-assert", "token-number", "token-arrow"]) {
+    const color = readOklch(block, name);
+    if (!name.startsWith("token-") && (color[2] < 285 || color[2] > 345)) {
+      throw new Error(theme + " --" + name + " must use the violet to rose palette");
+    }
+    if (contrast(color, background) < 4.5) throw new Error(theme + " --" + name + " is below 4.5:1");
+  }
+  for (const token of ["control-primary", "control-primary-hover"]) {
+    const primaryRatio = contrast(readOklch(block, "primary-contrast"), readOklch(block, token));
+    if (primaryRatio < 4.5) {
+      throw new Error(theme + " --" + token + " contrast " + primaryRatio.toFixed(2) + " is below 4.5:1");
+    }
   }
 }
 
@@ -81,8 +92,8 @@ if (/\.registry-maintainer-command\[data-valid="false"\][^{]*\{[^}]*opacity:/s.t
 if (registryCss.includes('.registry-publish-step[data-state="locked"] .registry-step-code')) {
   throw new Error("hidden publish steps retain an unreachable low-contrast rule");
 }
-if (/color:\s*var\(--accent-warm\)/.test(`${globalCss}\n${registryCss}`)) {
-  throw new Error("decorative --accent-warm must not carry status text meaning");
+if (globalCss.includes("--accent-warm") || registryCss.includes("--accent-warm")) {
+  throw new Error("use the violet accent palette for decoration and semantic status colors for alerts");
 }
 for (const controlToken of [
   "--control-surface:",
@@ -109,24 +120,19 @@ if (visualSources.includes("lucide-astro")) {
 if (/\.textContent\s*=\s*["'][→←↗✓✕×]["']|>[→←↗✓✕×]</.test(visualSources)) {
   throw new Error("interactive controls must not use Unicode glyphs as icons");
 }
-if (!globalCss.includes(".hero-aurora span:nth-child(2) {\n  display: none;")) {
-  throw new Error("the landing hero must keep one ambient visual layer instead of stacked auroras");
+const illustration = readFileSync(resolve(root, "src/components/CellFlow.astro"), "utf8");
+const homeCss = readFileSync(resolve(root, "src/styles/home.css"), "utf8");
+if (!visualSources.includes("<CellFlow />") || !visualSources.includes("<BrandMark />")) {
+  throw new Error("the cover needs the Cell illustration and the footer needs the original logo");
 }
-if (!visualSources.includes('<div class="hero-brand-lockup">') || !visualSources.includes("<BrandMark />")) {
-  throw new Error("the landing hero must retain its animated CellScript brand lockup");
+if (!illustration.includes("prefers-reduced-motion: no-preference") || !illustration.includes("animation: assemble")) {
+  throw new Error("the Cell assembly should move only when motion is allowed");
 }
-const heroLogoGlow = cssRuleBody("\\.hero-brand-lockup::before");
-const heroOrbit = cssRuleBody("\\.hero-orbit i");
-const heroOrbitTwo = cssRuleBody("\\.hero-orbit i:nth-child\\(2\\)");
-const heroOrbitThree = cssRuleBody("\\.hero-orbit i:nth-child\\(3\\)");
-if (!heroLogoGlow.includes("animation: hero-logo-breathe")) {
-  throw new Error("the landing hero logo must retain its breathing light animation");
+if (!illustration.includes('artwork("cells.webp")') || readFileSync(resolve(root, "public/cells.webp")).length > 300 * 1024) {
+  throw new Error("the cover uses one locally rendered sprite within 300 KiB");
 }
-if (!heroOrbit.includes("animation: hero-orbit-spin") || heroOrbit.includes("animation: none")) {
-  throw new Error("the landing hero logo must retain its orbit animation");
-}
-if (heroOrbitTwo.includes("display: none") || heroOrbitThree.includes("display: none")) {
-  throw new Error("all three landing hero logo orbit layers must remain visible");
+if (/\.source-preview\s*\{[^}]*display:\s*none/.test(homeCss)) {
+  throw new Error("mobile readers need access to the same example sources as desktop readers");
 }
 if (!registryCss.includes(".registry-artifact-mark i {\n  display: none;")) {
   throw new Error("artifact identity marks must not reuse the network status-dot language");
@@ -216,7 +222,7 @@ for (const contract of [
 if (playgroundPage.toLowerCase().includes("command palette")) {
   throw new Error("Playground must not introduce a command palette");
 }
-if (!globalCss.includes(".pg-cell-flow") || !globalCss.includes(".pg-inspector")) {
+if (!playgroundCss.includes(".pg-cell-flow") || !globalCss.includes(".pg-inspector")) {
   throw new Error("Playground Cell Flow and Inspector must have explicit visual contracts");
 }
 if (/\.pg-guide-trigger span,\s*\n\s*\.pg-save-state/.test(globalCss)) {

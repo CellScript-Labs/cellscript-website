@@ -1,0 +1,120 @@
+---
+import T from "./Bilingual.astro";
+import arrow from "@phosphor-icons/core/regular/arrow-right.svg?raw";
+
+// Human-readable aliases stand in for eight-byte symbols and Lock hashes.
+// The example compares the three transfer assignments, without running a VM.
+const input = { amount: 25, symbol: "CELL", lock: "A" };
+const intended = "B";
+const cases = [
+  { en: "Original", zh: "原方案", amount: 25, symbol: "CELL", lock: "B", to: "B" },
+  { en: "Pay 24", zh: "少付 1 枚", amount: 24, symbol: "CELL", lock: "B", to: "B" },
+  { en: "Change symbol", zh: "改符号", amount: 25, symbol: "GOLD", lock: "B", to: "B" },
+  { en: "Change Lock", zh: "改 Lock", amount: 25, symbol: "CELL", lock: "C", to: "B" },
+  { en: "Change both", zh: "两处都改", amount: 25, symbol: "CELL", lock: "C", to: "C" },
+];
+function explain(output: typeof cases[number]) {
+  if (output.amount !== input.amount) return {
+    en: "One unit is missing. The output must carry all 25 units from the input.",
+    zh: "少了 1 枚。转账动作要求输出完整保留输入的 25 枚。"
+  };
+  if (output.symbol !== input.symbol) return {
+    en: "The quantity matches, but the symbol changed. The action copies all eight bytes.",
+    zh: "数量相同，符号却变了。动作要求符号的 8 个字节全部保留。"
+  };
+  if (output.lock !== output.to) return {
+    en: "The witness names B. The output Lock points to C, so with_lock(to) fails.",
+    zh: "见证指定了 B，输出的 Lock 却指向 C，不满足 with_lock(to)。"
+  };
+  if (output.to !== intended) return {
+    en: "The three fields agree, yet C would receive the tokens. The wallet should stop because you chose B.",
+    zh: "三个字段都对得上，币却会转给 C。你选的是 B，钱包应该停止签名。"
+  };
+  return {
+    en: "All three fields match. B receives 25 CELL. The input Lock still needs to authorize the spend.",
+    zh: "三项都对得上，B 将收到 25 枚 CELL。花掉原来的 Cell 还需要输入 Lock 授权。"
+  };
+}
+---
+<fieldset class="transfer">
+  <legend class="manual-sr"><T en="Compare transfer outputs" zh="比较转账输出" /></legend>
+  {cases.map((output, i) => (
+    <>
+      <input type="radio" id={"proposal-" + i} name="proposal" checked={i === 0} aria-describedby={"explain-" + i} />
+      <label for={"proposal-" + i}><T en={output.en} zh={output.zh} /></label>
+      <div class="proposal" id={"explain-" + i}>
+        <div class="comparison">
+          <div>
+            <small><T en="Input" zh="输入" /></small>
+            <b>{input.amount} {input.symbol}</b>
+            <span>Lock A</span>
+          </div>
+          <div class="witness">
+            <span class:list={[{changed: output.to !== intended}]}>to = {output.to}</span>
+            <i aria-hidden="true" set:html={arrow} />
+          </div>
+          <div>
+            <small><T en="Output" zh="输出" /></small>
+            <b><span class:list={[{changed: output.amount !== input.amount}]}>{output.amount}</span>{" "}<span class:list={[{changed: output.symbol !== input.symbol}]}>{output.symbol}</span></b>
+            <span class:list={[{changed: output.lock !== intended}]}>Lock {output.lock}</span>
+          </div>
+        </div>
+        <div class="explanation"><T {...explain(output)} /></div>
+      </div>
+    </>
+  ))}
+</fieldset>
+<style>
+  .transfer {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 12px;
+    margin: 0 0 22px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    container-type: inline-size;
+    line-height: 1.5;
+  }
+  input { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; }
+  label {
+    padding: 8px 10px;
+    font-size: .86rem;
+    font-weight: 550;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  label:hover { background: var(--control-surface-hover); }
+  input:checked + label { background: var(--accent-surface); color: var(--accent-strong); }
+  input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input:not(:checked) + label + .proposal { display: none; }
+  .proposal { order: 1; flex: 0 0 100%; }
+  .comparison {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding-block: 22px 26px;
+    text-align: center;
+    font: 500 .87rem/1.6 var(--font-mono);
+    color: var(--muted);
+  }
+  .comparison small { display: block; font: 500 .83rem/1.6 var(--font-sans); }
+  b { display: block; font-size: clamp(1.05rem, 4cqi, 1.6rem); color: var(--text); font-weight: 600; }
+  .witness { color: var(--accent); }
+  i { display: block; }
+  i :global(svg) { width: 1.55rem; height: 1.55rem; margin: auto; }
+  .changed { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+  .explanation { padding: 13px 6px 3px; font-size: .94rem; line-height: 1.65; border-top: 1px solid var(--line); }
+  @container (max-width: 490px) {
+    label { padding: 7px; font-size: .81rem; }
+    .comparison { font-size: .79rem; }
+  }
+  @container (max-width: 300px) {
+    b { font-size: .91rem; }
+  }
+  @media (forced-colors: active) { input:checked + label { text-decoration: underline; } }
+</style>

@@ -1,25 +1,15 @@
 ---
-import githubActivity from "../data/github-activity.json";
+import { links } from "../data/site";
+import { releaseTag } from "../lib/provenance";
 import { defaultLocale, translations } from "../i18n/translations";
-import radioIcon from "@phosphor-icons/core/regular/radio.svg?raw";
+import arrowIcon from "@phosphor-icons/core/regular/arrow-up-right.svg?raw";
 
-interface Props {
-  compact?: boolean;
-}
-
-const { compact = false } = Astro.props;
 const t = translations[defaultLocale];
-const releases = (githubActivity as { releases: any[] }).releases;
-const release = releases[0];
 ---
 
-<aside class:list={["hero-status", compact && "hero-status-compact"]} aria-label={t.heroStatus.activity}>
-  {release && (
-    <a class="hero-release-tag" href={release.url} target="_blank" rel="noopener noreferrer" aria-label={`${t.heroStatus.release} ${release.tag}`}>
-      <span class="hero-release-icon" aria-hidden="true" set:html={radioIcon}></span>
-      <small data-i18n="heroStatus.release">{t.heroStatus.release}</small>
-      <strong>{release.tag}</strong>
-      <time>{release.date}</time>
-    </a>
-  )}
-</aside>
+<a class="hero-release-tag" href={`${links.source}/releases/tag/${releaseTag}`} target="_blank" rel="noopener noreferrer">
+  <span class="release-pixel" aria-hidden="true"></span>
+  <span data-i18n="heroStatus.release">{t.heroStatus.release}</span>
+  <strong>{releaseTag}</strong>
+  <span class="action-icon" aria-hidden="true" set:html={arrowIcon}></span>
+</a>

@@ -1,0 +1,89 @@
+---
+import { artwork } from "../lib/artwork";
+---
+<!-- The three layers of the illustration share an isometric camera. Small
+     Cells travelling along the two paths use the fourth tile of the sprite. -->
+<div class="cell-scene" aria-hidden="true" style={{ "--cells": `url(${artwork("cells.webp")})` }}>
+  <svg class="routes" viewBox="0 0 500 500" fill="none" stroke="currentColor" stroke-linejoin="round">
+    <path d="M 29 316 L 139 258 L 139 213 M 50 378 L 163 319 L 163 255" />
+    <path d="M 346 233 L 346 177 L 456 119 M 382 265 L 382 212 L 479 161" />
+  </svg>
+  <div class="cell-assembly">
+    <i class="cells-in"></i>
+    <i class="cell-core"></i>
+    <i class="cells-out"></i>
+  </div>
+  <i class="packet" style="left:5.8%; top:63.2%; width:6%"></i>
+  <i class="packet" style="left:10%; top:75.6%; width:4%"></i>
+  <i class="packet" style="left:91.2%; top:23.8%; width:5.5%"></i>
+  <i class="packet" style="left:95.8%; top:32.2%; width:3.5%"></i>
+</div>
+
+<style>
+  .cell-scene {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    isolation: isolate;
+    aspect-ratio: 1;
+    width: 104%;
+    pointer-events: none;
+  }
+  .cell-scene::before, .cell-scene::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+  }
+  .cell-scene::before {
+    inset: -16% -21%;
+    background: radial-gradient(ellipse closest-side, color-mix(in oklch, var(--accent) 10%, transparent), transparent);
+  }
+  .cell-scene::after {
+    inset: 82% 15% 1%;
+    background: radial-gradient(ellipse closest-side, color-mix(in oklch, var(--control-primary) 18%, transparent), transparent);
+  }
+  .routes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    color: var(--accent);
+    opacity: .55;
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+  .cell-assembly, .cell-assembly i {
+    position: absolute;
+    inset: 0;
+  }
+  .cell-assembly { pointer-events: auto; }
+  i {
+    position: absolute;
+    background: var(--cells) no-repeat;
+    background-size: 200%;
+  }
+  .cells-in { background-position: left bottom; --shift: 7%; }
+  .cell-core { background-position: right top; --shift: 0%; }
+  .cells-out { background-position: left top; --shift: -7%; }
+  .packet {
+    aspect-ratio: 1;
+    background-size: 800%;
+    background-position: 57.14286% 57.14286%;
+    transform: translate(-50%, -50%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cell-assembly i {
+      animation: assemble 1s cubic-bezier(.2,.84,.24,1) backwards;
+      transition: transform 550ms cubic-bezier(.2,.8,.24,1);
+    }
+    .packet { animation: transfer 1s cubic-bezier(.2,.84,.24,1) backwards; }
+    @keyframes assemble {
+      from { transform: translateY(var(--shift)); }
+    }
+    @keyframes transfer {
+      from { opacity: 0; translate: -80% 43%; }
+    }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .cell-assembly:hover i { transform: translateY(calc(var(--shift) * .68)); }
+  }
+</style>

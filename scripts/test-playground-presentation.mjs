@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   deriveCellFlow,
+  displayPlaygroundTypes,
   derivePlaygroundInspector,
   findPlaygroundSymbolLine,
 } from "../src/lib/playground-presentation.mjs";
@@ -50,8 +51,24 @@ assert.deepEqual(deriveCellFlow(metadata), [{
   cycles: 336,
   runtime: ["consume-input-cell", "verify-output-cell"],
 }]);
+assert.deepEqual(derivePlaygroundInspector(metadata, { kind: "action", name: "transfer" }).parameters, [
+  { name: "token", type: "Token" }, { name: "next", type: "Token" },
+]);
+const local = metadata.types[0];
+const imported = { ...local, name: "assets::Token" };
+const withImport = { ...metadata, types: [local, imported] };
+for (const statement of ["use assets::Token;", "use assets::{\n  Token,\n  Other\n};"]) {
+  assert.deepEqual(displayPlaygroundTypes(withImport, statement), [{ ...local, qualifiedName: imported.name }]);
+}
+assert.deepEqual(withImport.types, [local, imported]);
+assert.deepEqual(displayPlaygroundTypes(withImport, ""), withImport.types);
+assert.deepEqual(displayPlaygroundTypes(withImport, "use assets::Token;\nuse alt::Token;"), withImport.types);
+assert.equal(displayPlaygroundTypes({ types: [local, { ...imported, encoded_size: 24 }] }, "use assets::Token;").length, 2);
 assert.equal(findPlaygroundSymbolLine("module x\n\naction transfer() {}\n", "transfer", "action"), 3);
 assert.equal(findPlaygroundSymbolLine("resource Token {}\naction transfer() {}", "Token", "type"), 1);
+assert.equal(findPlaygroundSymbolLine("action mint(output value: Token) {}", "Token", "type", 0), 0);
+assert.equal(findPlaygroundSymbolLine("resource TokenPool {}\nresource Token {}", "Token", "type", 0), 2);
+assert.equal(findPlaygroundSymbolLine("action 转账记录() {}\naction 转账() {}", "转账", "action", 0), 2);
 assert.equal(findPlaygroundSymbolLine("", "missing", "action"), 1);
 assert.deepEqual(derivePlaygroundInspector(metadata, { kind: "action", name: "transfer" }).inputs[0], { binding: "token", type: "Token" });
 assert.deepEqual(derivePlaygroundInspector(metadata, { kind: "type", name: "Token" }).usedBy, ["transfer"]);

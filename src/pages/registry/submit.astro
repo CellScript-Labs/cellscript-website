@@ -548,7 +548,7 @@ cellc auth namespace claim --namespace &lt;namespace&gt; --payload capability-pa
     const workflowGuideIndex = document.querySelector<HTMLElement>("[data-workflow-guide-index]");
     const workflowGuideTitle = document.querySelector<HTMLElement>("[data-workflow-guide-title]");
     const workflowGuideBody = document.querySelector<HTMLElement>("[data-workflow-guide-body]");
-    const appLogo = `${window.location.origin}${import.meta.env.BASE_URL}cellscript-logo.png`;
+    const appLogo = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href;
     const registryNetwork = document.documentElement.dataset.registryNetwork === "testnet" ? "testnet" : "mainnet";
     const joyidPrincipalContext = "cellscript-registry-joyid-ckb-principal-v1";
     const ckbPrincipalContext = "cellscript-registry-ckb-secp256k1-principal-v1";

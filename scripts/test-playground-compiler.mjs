@@ -163,6 +163,49 @@ test("actual playground worker loads the distributed compiler and compiles an ex
   assert.equal(result.payload.metadata.metadata_schema_version, 82);
 });
 
+test("compiler download extends only its idle timeout when bytes arrive", async () => {
+  const worker = readFileSync(new URL("../public/playground-worker.js", import.meta.url), "utf8")
+    .replace("/wasm/cellscript_wasm.js", new URL("../public/wasm/cellscript_wasm.js", import.meta.url).href);
+  const timers = new Map();
+  const schedule = (fn, ms) => {
+    const timer = () => fn();
+    timers.set(ms, timer);
+    return timer;
+  };
+  const cancel = (fn) => {
+    for (const [ms, scheduled] of timers) if (scheduled === fn) timers.delete(ms);
+  };
+  let handler;
+  let result;
+  let body;
+  let request;
+  const self = {
+    location: { href: `https://cellscript.test/playground-worker.js?v=${"a".repeat(64)}` },
+    addEventListener(_, callback) { handler = callback; },
+    postMessage(message) { result = message; },
+  };
+  const fetch = async (_, { signal }) => {
+    request = signal;
+    return new Response(new ReadableStream({ start(controller) { body = controller; } }));
+  };
+  new Function("self", "fetch", "setTimeout", "clearTimeout", worker)(self, fetch, schedule, cancel);
+  for (const expireAt of [12_000, 60_000]) {
+    const compile = handler({ data: { id: 1, type: "compile", source: "" } });
+    const idle = timers.get(12_000);
+    const limit = timers.get(60_000);
+    body.enqueue(new Uint8Array([0]));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.notEqual(timers.get(12_000), idle);
+    assert.equal(timers.get(60_000), limit);
+    timers.get(expireAt)();
+    await compile;
+    assert.equal(result.code, "compiler_load_timeout");
+    assert.equal(request.aborted, true);
+    assert.equal(timers.size, 0);
+    body.close();
+  }
+});
+
 test("distributed v17 compiler executes the shared native authoring corpus", () => {
   const positive = [
     "branch-fresh", "branch-retire", "branch-pool", "branch-pool-many",
@@ -184,7 +227,7 @@ test("distributed v17 compiler executes the shared native authoring corpus", () 
 name = "shared-authoring"
 version = "0.1.0"
 edition = "2027"
-cellscript_version = ">=0.33.0-alpha.1"
+cellscript_version = ">=0.40.0-alpha.1"
 [[artifacts]]
 name = "shared-authoring"
 context = { kind = "type-group" }
@@ -552,7 +595,7 @@ pub lock permit(protected wallet: Wallet) {
 name = "browser-lock"
 version = "0.1.0"
 edition = "2027"
-cellscript_version = ">=0.33.0-alpha.1"
+cellscript_version = ">=0.40.0-alpha.1"
 
 [[artifacts]]
 name = "vault-lock"
@@ -571,12 +614,44 @@ entry = "unlock"
   assert.deepEqual(selected.metadata.actions, []);
 });
 
+test("the transfer walkthrough and three repairs match the shipped token source", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const source = read("../../examples/token.cell");
+  assert.equal(source, read("../../examples/token/src/main.cell"));
+  const walkthrough = read("../src/manual/en/transfer.md");
+  const excerpt = walkthrough.match(/~~~cellscript\n([\s\S]+?)\n~~~/)?.[1];
+  assert.ok(excerpt);
+  const original = source.match(/^pub action transfer_token\([\s\S]+?^}/m)?.[0];
+  assert.ok(original);
+  const normalize = (value) => value.replace(/\s+/g, "").replace(",)", ")");
+  assert.equal(normalize(excerpt), normalize(original));
+  for (const [name, result] of reports(source.replace(original, excerpt), "2027")) {
+    const metadata = name === "single source" ? result : result.metadata;
+    assert.deepEqual(metadata.actions.map(({ name }) => name), ["mint_with_authority", "transfer_token", "burn", "merge"]);
+  }
+  const repairs = [
+    ["consume token;", "consume token", /end this statement or policy clause/],
+    ["amount: token.amount,", "amount: token.symbol,", /expected U64, found Array\(U8, 8\)/],
+    ["consume token;", "consume token;\n    consume token;", /disposed of twice/],
+  ];
+  for (const [before, after, message] of repairs) {
+    const broken = source.replace(original, original.replace(before, after));
+    rejected(broken, "2027", message);
+    for (const locale of ["zh", "en"]) {
+      assert.match(read("../src/manual/" + locale + "/diagnostics.md"), message);
+    }
+  }
+});
+
 // Exercise the UI's real source workspaces; TypeScript stripping is test setup.
 test("every shipped example workspace compiles with its original module graph", async () => {
   const siteUrl = new URL("../src/data/site.ts", import.meta.url);
   const script = ts.transpileModule(readFileSync(siteUrl, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   }).outputText.replaceAll("import.meta.url", JSON.stringify(siteUrl.href));
+  const version = JSON.parse(source_language_contract_json()).compiler_version;
+  const examples = JSON.parse(readFileSync(new URL("../src/data/provenance.json", import.meta.url), "utf8"));
+  for (const record of Object.values(examples)) assert.equal(record.compilerVersion, version);
   const { exampleWorkspaces } = await import(`data:text/javascript;base64,${Buffer.from(script).toString("base64")}`);
   assert.equal(Object.keys(exampleWorkspaces).length, 18);
   for (const [name, files] of Object.entries(exampleWorkspaces)) {

@@ -1,0 +1,97 @@
+---
+import { artwork } from "../lib/artwork";
+import "../styles/global.css";
+import "../styles/integrations.css";
+import { ClientRouter } from "astro:transitions";
+import SitePreferencesBootstrap from "../components/SitePreferencesBootstrap.astro";
+import SiteIcons from "../components/SiteIcons.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import T from "../components/Bilingual.astro";
+import { defaultLocale, translations } from "../i18n/translations";
+import StoryChapters from "../components/StoryChapters.astro";
+import { defiChapters } from "../data/defi-chapters";
+import { fiberChapters } from "../data/fiber-chapters";
+import type { InlineText } from "../data/story-chapters";
+import play from "@phosphor-icons/core/fill/play-fill.svg?raw";
+import pause from "@phosphor-icons/core/fill/pause-fill.svg?raw";
+import replay from "@phosphor-icons/core/regular/arrow-clockwise.svg?raw";
+import arrow from "@phosphor-icons/core/regular/arrow-down.svg?raw";
+
+type Copy = { en: string; zh: string };
+interface Props {
+  page: "defi" | "fiber";
+  headline: [Copy, Copy];
+  scenes: { label: Copy; caption: { en: InlineText; zh: InlineText } }[];
+}
+
+const { page, headline, scenes } = Astro.props;
+const t = translations[defaultLocale];
+const title = page === "defi" ? "defiTitle" : "fiberTitle";
+const description = page === "defi" ? "defiDescription" : "fiberDescription";
+const still = artwork(page === "defi" ? "stories/pool.webp" : "stories/fiber.webp");
+const chapters = page === "defi" ? defiChapters : fiberChapters;
+---
+<!doctype html>
+<html lang={defaultLocale} data-theme="light" data-locale={defaultLocale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content={t.nav[description]} data-i18n-meta={`nav.${description}`} />
+    <meta property="og:title" content={t.nav[title]} />
+    <meta property="og:description" content={t.nav[description]} />
+    <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <SiteIcons />
+    <title data-i18n-meta={`nav.${title}`}>{t.nav[title]}</title>
+    <SitePreferencesBootstrap />
+    <ClientRouter />
+  </head>
+  <body class="integration">
+    <a class="skip-link" href="#top" data-i18n="a11y.skipToContent">{t.a11y.skipToContent}</a>
+    <SiteHeader page={page} />
+    <main id="top">
+      <cell-story data-story={page} data-step="0" style={{ "--still": `url(${still})` }}>
+        <div class="story-copy">
+          <p class="story-name">CellScript × {t.nav[page]} <T en="· Local example" zh="· 本地示例" /></p>
+          <h1><span><T {...headline[0]} /></span> <em class="headline-ink"><T {...headline[1]} /></em></h1>
+          <div class="story-captions">
+            {scenes.map(({ caption }, i) => (
+              <p id={`caption-${i}`} data-caption><T {...caption} /></p>
+            ))}
+          </div>
+        </div>
+        <div class="story-art" aria-hidden="true">
+          <slot />
+        </div>
+        <div class="story-controls" role="group" data-i18n-aria-label="nav.chapters" aria-label={t.nav.chapters}>
+          <button class="story-play" data-play type="button">
+            {[
+              [pause, "Pause animation", "暂停动画"],
+              [play, "Play animation", "播放动画"],
+              [replay, "Replay animation", "重播动画"],
+            ].map(([icon, en, zh]) => (
+              <span>
+                <i aria-hidden="true" set:html={icon} />
+                <span class="story-sr"><T en={en} zh={zh} /></span>
+              </span>
+            ))}
+          </button>
+          {scenes.map(({ label }, i) => (
+            <button type="button" class="story-step" aria-describedby={`caption-${i}`}
+              aria-pressed={i === 0 ? "true" : "false"} data-chapter={i}>
+              <T {...label} />
+              <span class="story-track" aria-hidden="true"><i></i></span>
+            </button>
+          ))}
+        </div>
+        <a href={"#" + chapters[0].id} class="story-next story-down">
+          <T en={page === "defi" ? "Explore DeFi" : "Explore Fiber"} zh={page === "defi" ? "探索 DeFi" : "探索 Fiber"} /> <i aria-hidden="true" set:html={arrow} />
+        </a>
+      </cell-story>
+      <StoryChapters chapters={chapters} page={page} />
+    </main>
+    <script>
+      import "../lib/cell-story";
+    </script>
+  </body>
+</html>

@@ -171,7 +171,6 @@ const evidenceKey = (kind?: string) => `evidence${pascalKey(kind)}`;
           </dl>
           <div class="registry-ls-idl-actions">
             <a class="registry-button primary" data-package-ls-idl-download href={lsIdl?.lookupUrl || "#"} hidden={!lsIdl?.lookupUrl} target="_blank" rel="noreferrer" data-i18n="registry.package.lsIdlDownload">{t.registry.package.lsIdlDownload}</a>
-            <a data-package-ls-idl-compatible href={lsIdl?.compatibilityUrl || "#"} hidden={!lsIdl?.compatibilityUrl} target="_blank" rel="noreferrer" data-i18n="registry.package.lsIdlCompatibility">{t.registry.package.lsIdlCompatibility}</a>
           </div>
           <div class="registry-step-code" data-package-ls-idl-command-wrap hidden={!lsIdl?.fetchCommand}>
             <code data-package-ls-idl-command>{lsIdl?.fetchCommand}</code>
@@ -438,11 +437,6 @@ const evidenceKey = (kind?: string) => `evidence${pascalKey(kind)}`;
         if (download) {
           download.hidden = !detail.lsIdl.lookupUrl;
           download.href = detail.lsIdl.lookupUrl || "#";
-        }
-        const compatibility = app?.querySelector<HTMLAnchorElement>("[data-package-ls-idl-compatible]");
-        if (compatibility) {
-          compatibility.hidden = !detail.lsIdl.compatibilityUrl;
-          compatibility.href = detail.lsIdl.compatibilityUrl || "#";
         }
         const commandWrap = app?.querySelector<HTMLElement>("[data-package-ls-idl-command-wrap]");
         if (commandWrap) commandWrap.hidden = !detail.lsIdl.fetchCommand;

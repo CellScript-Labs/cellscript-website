@@ -3,10 +3,10 @@ import DocsLayout from "../../layouts/DocsLayout.astro";
 import { getDocsNeighbors, getDocsPageBySlug, getDocsPages } from "../../lib/docs";
 
 const pages = getDocsPages();
-const page = getDocsPageBySlug("") ?? pages[0];
+const page = getDocsPageBySlug("");
 
 if (!page) {
-  throw new Error("No docs pages found under docs/wiki");
+  throw new Error("Missing manual home");
 }
 
 const { previous, next } = getDocsNeighbors(page, pages);

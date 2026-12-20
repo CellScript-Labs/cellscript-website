@@ -1,9 +1,8 @@
 /// <reference path="../.astro/types.d.ts" />
 
-// Minimal declarations for Node builtins used in build-time data
-// loading (src/data/site.ts reads example source files). We avoid a
-// full @types/node dependency since only readFileSync/path are used.
+// Build-time loaders read examples as text and hash artwork as bytes.
 declare module "node:fs" {
+  export function readFileSync(path: string): Uint8Array;
   export function readFileSync(path: string, encoding: string): string;
 }
 declare module "node:url" {

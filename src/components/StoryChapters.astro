@@ -1,0 +1,142 @@
+---
+import { artwork } from "../lib/artwork";
+import T from "./Bilingual.astro";
+import Figures from "./ChapterFigures.astro";
+import "../styles/chapters.css";
+import type { Chapter } from "../data/story-chapters";
+import plus from "@phosphor-icons/core/regular/plus.svg?raw";
+import arrow from "@phosphor-icons/core/regular/arrow-right.svg?raw";
+interface Props { chapters: Chapter[]; page: "fiber" | "defi" }
+const { chapters, page } = Astro.props;
+// The seven example assets share the same off-chain payment model.
+const assetModels = [
+  { id: "ordinary_fungible", name: "FiberToken", x: 36, y: 11.087, width: 28 },
+  { id: "fixed_supply", name: "FixedAsset", x: 18.522, y: 64.348, width: 18.435 },
+  { id: "governed_supply_cap", name: "GovernedUsd", x: 7.739, y: 46.63, width: 18.522 },
+  { id: "reserve_compliance", name: "RegulatedUsd", x: 18.522, y: 28.804, width: 18.435 },
+  { id: "wrapped_bridge", name: "WrappedAsset", x: 63.043, y: 64.348, width: 18.435 },
+  { id: "multi_asset", name: "FiberUsd · FiberEur", x: 73.739, y: 46.63, width: 18.522 },
+  { id: "type_id_upgradeable", name: "UpgradeableAsset", x: 63.043, y: 28.804, width: 18.435 },
+];
+const isPool = page === "defi";
+---
+<story-chapters>
+  <nav class="chapter-index" aria-label={isPool ? "DeFi" : "Fiber"}>
+    <div>
+      {chapters.map(({ id, label }) => (
+        <a href={`#${id}`}><T en={label[0]} zh={label[1]} /></a>
+      ))}
+    </div>
+  </nav>
+  {chapters.map(({ id, title, image, topics, label }) => (
+    <section class="market-chapter" id={id} aria-labelledby={`heading-${id}`}>
+      <div class="chapter-text">
+        <p class="story-name"><T en={label[0]} zh={label[1]} /></p>
+        <h2 id={`heading-${id}`}><T en={title[0]} zh={title[1]} /></h2>
+        <div class="chapter-topics">
+          {topics.map(([key, en, zh, body, bodyZh], i) => (
+            <details id={`topic-${key}`} name={id} open={i === 0}>
+              <summary>
+                <span>
+                  {id === "assets" && <strong>{assetModels.find(model => model.id === key)?.name}</strong>}
+                  <T en={en} zh={zh} />
+                </span>
+                <i aria-hidden="true" set:html={plus} />
+              </summary>
+              <p><T en={body} zh={bodyZh} /></p>
+            </details>
+          ))}
+        </div>
+      </div>
+      <figure class="chapter-figure">
+        {id === "assets" && (
+          <div class="chapter-model asset-model" aria-hidden="true">
+            {assetModels.map(({ id, x, y, width }, i) => (
+              <img src={artwork(`stories/assets${i}.webp`)} loading="lazy" alt=""
+                data-asset={"topic-" + id}
+                style={{ left: x + "%", top: y + "%", width: width + "%" }} />
+            ))}
+          </div>
+        )}
+        {id !== "assets" && id !== "orders" && <div class="chapter-model" data-deferred>
+          <img src={artwork(`stories/${id}.webp`)} loading="lazy" decoding="async" width="1150" height="920" alt="" />
+          {id === "exchange" && <svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width=".4" aria-hidden="true">
+            <path d="M34 32 Q52 11 65 21 M61 15 L65 21 L58 21" />
+            <path d="M66 47 Q48 67 34 55 M38 61 L34 55 L41 55" />
+          </svg>}
+        </div>}
+        <figcaption><T en={image[0]} zh={image[1]} /></figcaption>
+        <Figures id={id} />
+      </figure>
+    </section>
+  ))}
+  <div class="chapter-end">
+    <a href={isPool ? "/docs/finance/" : "/docs/fiber/"}>
+      <T en={isPool ? "Build a pool" : "Connect an asset"} zh={isPool ? "阅读建池指南" : "阅读接入指南"} />
+      <i aria-hidden="true" set:html={arrow} />
+    </a>
+    <a href={isPool ? "/fiber/" : "/defi/"} class="story-next">
+      <T en="Explore" zh="探索" /> {isPool ? "Fiber" : "DeFi"} <i aria-hidden="true" set:html={arrow} />
+    </a>
+  </div>
+</story-chapters>
+<script>
+  class StoryChapters extends HTMLElement {
+    private cleanup?: () => void;
+    connectedCallback() {
+      if (this.cleanup) return;
+      const links = [...this.querySelectorAll<HTMLAnchorElement>("nav a")];
+      const sections = [...this.querySelectorAll<HTMLElement>("section")];
+      const bar = this.querySelector("nav div")!;
+      const quiet = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const current = links.find(a => a.hash === "#" + entry.target.id);
+          for (const link of links) {
+            if (link === current) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
+          }
+          if (current) bar.scrollTo({left: current.offsetLeft - (bar.clientWidth - current.clientWidth) / 2, behavior: quiet.matches ? "instant" : "smooth"});
+        }
+      }, {rootMargin: "-34% 0px -54% 0px"});
+      // Native lazy loading can fetch several illustrated chapters ahead.
+      // Keep the first diagram ready and bring in later ones just before use.
+      const diagrams = new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          target.removeAttribute("data-deferred");
+          diagrams.unobserve(target);
+        }
+      }, { rootMargin: "560px 0px" });
+      this.querySelectorAll(".chapter-model[data-deferred]").forEach(model => diagrams.observe(model));
+      const assets = this.querySelector("#assets");
+      const highlightAsset = () => {
+        const active = assets?.querySelector("details[open]");
+        assets?.querySelectorAll<HTMLElement>("[data-asset]").forEach(image => {
+          image.toggleAttribute("data-active", image.dataset.asset === active?.id);
+        });
+      };
+      assets?.addEventListener("toggle", highlightAsset, true);
+      highlightAsset();
+      const showTopic = () => {
+        const item = document.getElementById(location.hash.slice(1));
+        if (item instanceof HTMLDetailsElement && this.contains(item)) item.open = true;
+      };
+      showTopic();
+      window.addEventListener("hashchange", showTopic);
+      sections.forEach(section => observer.observe(section));
+      this.cleanup = () => {
+        assets?.removeEventListener("toggle", highlightAsset, true);
+        observer.disconnect();
+        diagrams.disconnect();
+        window.removeEventListener("hashchange", showTopic);
+      };
+    }
+    disconnectedCallback() {
+      this.cleanup?.();
+      this.cleanup = undefined;
+    }
+  }
+  if (!customElements.get("story-chapters")) customElements.define("story-chapters", StoryChapters);
+</script>

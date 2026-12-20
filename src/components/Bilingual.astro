@@ -1,0 +1,17 @@
+---
+// Route-specific copy stays on its own page, outside the shared dictionary.
+import type { InlineText } from "../data/story-chapters";
+interface Props { en: InlineText; zh: InlineText }
+---
+{(["en", "zh"] as const).map(lang => {
+  const text = Astro.props[lang];
+  return <span lang={lang}>{typeof text === "string" ? text : text.map(part =>
+    typeof part === "string" ? part :
+      <a href={part.href} class="contract-link" target="_blank" rel="noopener noreferrer"
+        title={lang === "zh" ? "在新标签页查看 GitHub 合约源码" : "View contract on GitHub in a new tab"}>{part.label}</a>
+  )}</span>;
+})}
+<style>
+  :global(html[data-locale="zh"]) [lang="en"],
+  :global(html:not([data-locale="zh"])) [lang="zh"] { display: none; }
+</style>

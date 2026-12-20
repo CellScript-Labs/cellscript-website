@@ -1,0 +1,75 @@
+---
+import TranslationCosts from "../../components/TranslationCosts.astro";
+import TranslationSummary from "../../components/TranslationSummary.astro";
+import TranslationMatrix from "../../components/TranslationMatrix.astro";
+import { date, programmeName } from "../../data/translation/summary";
+import matrixStyles from "../../styles/translation-matrix.css?raw";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="canonical" href={new URL("/porting/report/", Astro.site)} />
+    <title>{programmeName}</title>
+    <style is:inline>
+      :root {
+        --font-sans: system-ui, sans-serif;
+        --font-mono: ui-monospace, monospace;
+        --bg: light-dark(#fff, #19181c);
+        --panel: var(--bg);
+        --text: light-dark(#110f19, #f9f7ff);
+        --text-soft: light-dark(#383444, #d8d3e4);
+        --muted: light-dark(#56525f, #c2becb);
+        --line-soft: light-dark(#e4e0e9, #433e4d);
+        --accent: light-dark(#682cba, #d49afd);
+        --accent-surface: light-dark(#f1e6ff, #3b2652);
+        --status-warning-text: light-dark(#924100, #ffbf79);
+        font: 16px/1.65 var(--font-sans);
+        color: var(--text);
+        background: var(--bg);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      main { width: min(92%, 1150px); margin: 3rem auto; }
+      main > section:not(.gt-matrix) { max-width: 71ch; }
+      a { color: var(--accent); }
+      header p { margin: 0; font-variant-numeric: tabular-nums; }
+      h1, h2 { line-height: 1.18; letter-spacing: -.035em; margin: .45em 0; }
+      h1 { font-size: clamp(2rem, 8vw, 3.2rem); }
+      h2 { font-size: 1.8rem; }
+      h3 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; }
+      .gt-examples { padding-inline-start: 1.1em; }
+      .gt-examples li { margin-top: .6em; }
+      .gt-examples p { display: inline; margin-inline-start: .5em; }
+      a { text-underline-offset: .2em; }
+      .gt-scope { font-size: .9rem; }
+      main > section {
+        margin-top: 2rem;
+        padding-top: 1.3rem;
+        border-top: 1px solid var(--line-soft);
+      }
+    </style>
+    <style is:inline set:html={matrixStyles} />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p>CellScript · <time datetime={date}>{date}</time></p>
+        <h1>{programmeName}</h1>
+      </header>
+      <p><a href="#costs">Cost details · 成本明细</a> · <a href="#history">Earlier builds · 历史构建</a></p>
+      <TranslationMatrix offline />
+      <section aria-labelledby="report-en">
+        <h2 id="report-en">Migration report</h2>
+        <TranslationSummary locale="en" />
+      </section>
+      <section lang="zh" aria-labelledby="report-zh">
+        <h2 id="report-zh">大翻译计划</h2>
+        <TranslationSummary locale="zh" />
+      </section>
+      <TranslationCosts />
+    </main>
+  </body>
+</html>

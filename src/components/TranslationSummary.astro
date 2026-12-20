@@ -1,0 +1,20 @@
+---
+import { examples, findings } from "../data/translation/summary";
+
+interface Props {
+  locale?: keyof typeof findings;
+}
+const languages = Astro.props.locale ? [Astro.props.locale] : ["en", "zh"] as const;
+---
+{languages.map(lang => (
+  <div class="gt-summary" lang={lang}>
+    <p>{findings[lang].overview}</p>
+    <h3>{findings[lang].examples}</h3>
+    <ul class="gt-examples">
+      {examples.map(example => (
+        <li><a href={example.href}>{example.name}</a><p>{example[lang]}</p></li>
+      ))}
+    </ul>
+    <p class="gt-scope">{findings[lang].scope}</p>
+  </div>
+))}

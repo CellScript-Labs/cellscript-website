@@ -19,7 +19,6 @@ const repoRoot =
 export const links = {
   docs: "/docs/",
   discussion: "https://talk.nervos.org/t/cellscript-a-dsl-for-cell-based-contracts/10193/9",
-  examples: "https://github.com/CellScript-Labs/CellScript/tree/main/examples",
   source: "https://github.com/CellScript-Labs/CellScript",
   wiki: "https://github.com/CellScript-Labs/CellScript/wiki",
 };
@@ -45,102 +44,10 @@ export const playgroundExamples = [
   { id: "scopedInvariant", label: "Scoped invariants", file: "examples/language/verification/scoped_invariant.cell" },
 ] as const;
 
-const playgroundSourceNotes: Record<string, readonly string[]> = {
-  token: [
-    "Start here: this example shows the Cell lifecycle for a simple token.",
-    "Follow the consume/create/destroy lines; they are the core of CellScript.",
-  ],
-  nft: [
-    "Shows a larger asset model: collection state, NFT ownership, sale receipts, and royalties.",
-    "Use it after the token example; there are more moving parts.",
-  ],
-  amm: [
-    "Shows shared pool state and receipts for liquidity providers.",
-    "The important checks are reserve updates, fee bounds, and slippage protection.",
-  ],
-  vesting: [
-    "Shows time-based state: grants move through a small flow before tokens can be claimed.",
-    "Look for env::current_timepoint and the transition line.",
-  ],
-  launch: [
-    "Shows a launch transaction that creates several outputs at once.",
-    "The checks keep allocation totals, pool seed amount, and change output consistent.",
-  ],
-  multisig: [
-    "Shows receipt-style workflow around proposals, signatures, and execution records.",
-    "This is a larger example; focus first on create_wallet and propose_transfer.",
-  ],
-  timelock: [
-    "Shows absolute and relative lock timing.",
-    "The useful idea is that unlock conditions are explicit checks, not hidden wallet logic.",
-  ],
-  canonicalStyle: [
-    "Shows the recommended shape for source reads, witness data, and lock args.",
-    "The comments in the lock explain what is real authority and what is only decoded data.",
-  ],
-  orderBook: [
-    "Small local-data exercise for Vec operations and order matching.",
-    "It is not a full exchange; it teaches list operations inside verifier code.",
-  ],
-  languageRegistry: [
-    "Small local registry exercise for Vec insert, remove, set, truncate, and reverse.",
-    "Useful for learning collection operations without a full protocol around them.",
-  ],
-  stdlib: [
-    "Shows compiler-recognised std:: helpers that expand to ordinary verifier checks.",
-    "Use this when you want to see how preserve, transfer, claim, and settle are written.",
-  ],
-  ckbTypeIdCreate: [
-    "Shows TYPE_ID-style identity at the boundary between source, metadata, and builder evidence.",
-    "The source declares intent; deployment still needs builder-side evidence.",
-  ],
-  delegateVerify: [
-    "Advanced: shows bounded verifier reuse through spawn/wait.",
-    "Read it as a CKB runtime boundary example, not as a beginner contract.",
-  ],
-  blake2bHash: [
-    "Small lock example for hashing witness data and comparing the result.",
-    "Good for seeing how a lock returns true only after explicit checks pass.",
-  ],
-  multiStepPipeline: [
-    "Creates a pipe, closes both endpoints, and checks each close status; no child or data transfer is implied.",
-    "Use the separate delegation and bounded byte-context examples for actual child transport.",
-  ],
-  witnessSource: [
-    "Shows how protected Cells, lock args, witness data, and sighash relate.",
-    "Names like claimed_owner are not authority by themselves; the checks make them meaningful.",
-  ],
-  identityLifecycle: [
-    "Shows unique Cell identity policies such as TYPE_ID, field identity, and script args.",
-    "Use it to learn create_unique, replace_unique, and policy-specific destruction.",
-  ],
-  scopedInvariant: [
-    "Shows aggregate invariants such as sum conservation and uniqueness.",
-    "These are review obligations: inspect the metadata before relying on them.",
-  ],
-};
-
-const annotateForPlayground = (id: string, source: string): string => {
-  const notes = playgroundSourceNotes[id];
-  if (!notes?.length) return source;
-  return [
-    "// Playground teaching note:",
-    ...notes.map((note) => `// ${note}`),
-    "",
-    source,
-  ].join("\n");
-};
-
-const readExampleSource = (id: string, file: string): string =>
-  annotateForPlayground(id, readFileSync(resolve(repoRoot, file), "utf-8"));
-
-/**
- * Full compilable source for each playground example, read from examples/
- * at build time. The heroExamples array below still uses short display
- * snippets for the landing page.
- */
+// Use the unmodified example files so line numbers match the CLI, the
+// homepage previews and exported workspaces. Lessons live in the menu.
 export const exampleFullSources = Object.fromEntries(
-  playgroundExamples.map((example) => [example.id, readExampleSource(example.id, example.file)]),
+  playgroundExamples.map((example) => [example.id, readFileSync(resolve(repoRoot, example.file), "utf-8")]),
 ) as Record<string, string>;
 
 // Every example keeps its original module/import identity. Dependencies are
@@ -163,15 +70,31 @@ export const exampleWorkspaces = Object.fromEntries(playgroundExamples.map((exam
   ],
 ]));
 
-// Landing-page previews are excerpts of the same current sources as the
-// playground. Omitted lines are labelled; no second hand-written grammar.
-export const heroExamples = [playgroundExamples[0], playgroundExamples[1], playgroundExamples[2], playgroundExamples[3]].map((example) => ({
-  id: example.id,
-  file: example.file.split("/").at(-1)!,
-  command: `cellc metadata ${example.file} --target-profile ckb`,
-  lines: [...readFileSync(resolve(repoRoot, example.file), "utf-8").trimEnd().split("\n").slice(0, 38),
-    "// ... remaining source is available in the playground"],
-}));
+// Lead with an action in each preview.
+const previewActions = {
+  token: "transfer_token",
+  nft: "transfer",
+  amm: "swap_a_for_b",
+  vesting: "claim_vested",
+};
+type PreviewExample = Extract<(typeof playgroundExamples)[number], { id: keyof typeof previewActions }>;
+const previewLength = 38;
+export const heroExamples = playgroundExamples
+  .filter((example): example is PreviewExample => Object.hasOwn(previewActions, example.id))
+  .map(({ id, file }) => {
+    const source = exampleFullSources[id];
+    const lines = source.trimEnd().split("\n");
+    const action = previewActions[id];
+    const start = lines.findIndex((line) => line.startsWith(`pub action ${action}(`));
+    if (start < 0) throw new Error(`Missing preview action ${action} in ${file}`);
+    return {
+      id, source, start,
+      file: file.split("/").at(-1)!,
+      command: `cellc metadata ${file} --target-profile ckb`,
+      preview: lines.slice(start, start + previewLength),
+      more: lines.length > start + previewLength,
+    };
+  });
 
 export const tools = [
   {

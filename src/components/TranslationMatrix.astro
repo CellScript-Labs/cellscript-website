@@ -1,0 +1,189 @@
+---
+import { repositories, comparisonCount } from "../data/translation/repositories";
+import TranslationMetrics from "./TranslationMetrics.astro";
+import arrow from "@phosphor-icons/core/regular/arrow-up-right.svg?raw";
+import caret from "@phosphor-icons/core/regular/caret-right.svg?raw";
+import expand from "@phosphor-icons/core/regular/arrows-out-line-vertical.svg?raw";
+import collapse from "@phosphor-icons/core/regular/arrows-in-line-vertical.svg?raw";
+
+interface Props { offline?: boolean }
+const { offline = false } = Astro.props;
+const columns = [
+  { key: "name", en: "Repository", zh: "仓库" },
+  { key: "contracts", en: "Contracts", zh: "合约" },
+  { key: "cases", en: "Cases", zh: "用例" },
+  { key: "original", en: "Rust", zh: "Rust" },
+  { key: "cellscript", en: "CellScript", zh: "CellScript" },
+  { key: "change", en: "Change", zh: "变化" },
+];
+---
+<section class="gt-matrix" id="contract-matrix" data-bilingual={offline || undefined} aria-labelledby="matrix-title">
+  <div class="gt-toolbar">
+    <h2 id="matrix-title"><span lang="en">Execution costs</span><span lang="zh">执行开销</span></h2>
+    <p id="matrix-method">
+      <span lang="en">{comparisonCount} contract comparisons across {repositories.length} repositories, in CKB-VM cycles per script group, including external calls.</span>
+      <span lang="zh">{repositories.length} 个仓库，{comparisonCount} 项合约对比，按脚本组统计 CKB-VM 周期，计入外部调用。</span>
+    </p>
+    <button type="button" class="gt-toggle-all" hidden>
+      <span class="gt-expand"><i aria-hidden="true" set:html={expand} /><span lang="en">Expand all</span><span lang="zh">全部展开</span></span>
+      <span class="gt-collapse"><i aria-hidden="true" set:html={collapse} /><span lang="en">Collapse all</span><span lang="zh">全部收起</span></span>
+    </button>
+  </div>
+  <table aria-labelledby="matrix-title" aria-describedby="matrix-method">
+    <thead>
+      <tr>
+        {columns.map(({ key, en, zh }) => (
+          <th scope="col" aria-sort={key === "name" ? "ascending" : undefined}>
+            <button type="button" data-sort={key} disabled>
+              <span>{en === zh ? en : <><span lang="en">{en}</span><span lang="zh">{zh}</span></>}</span>
+              <svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.5 6 7 2.5 10.5 6" />
+                <path d="M3.5 10 7 13.5 10.5 10" />
+              </svg>
+            </button>
+          </th>
+        ))}
+      </tr>
+    </thead>
+    {repositories.map(repo => (
+      <tbody data-repo={repo.slug}>
+        <tr class="gt-repo" data-contracts={repo.contracts.length} data-cases={repo.cases}
+          data-original={repo.original} data-cellscript={repo.cellscript}>
+          <th scope="rowgroup">
+            <div class="gt-repo-name">
+              <button type="button" class="gt-toggle" aria-expanded="true" disabled
+                aria-controls={[...repo.contracts.map((_, i) => `${repo.slug}-${i}`), repo.study && `${repo.slug}-study`].filter(Boolean).join(" ")}>
+                <i aria-hidden="true" set:html={caret} />
+                <span>{repo.name}</span>
+              </button>
+              <a class="gt-source" href={repo.href} target="_blank" rel="noopener noreferrer"
+                aria-label={`${repo.name} · GitHub`} title={`${repo.name} · GitHub`}>
+                <i aria-hidden="true" set:html={arrow} />
+              </a>
+            </div>
+          </th>
+          <td class="gt-contracts">{repo.contracts.length}</td>
+          <TranslationMetrics {...repo} />
+        </tr>
+        {repo.contracts.map((row, i) => (
+          <tr class="gt-contract" id={`${repo.slug}-${i}`} data-cases={row.cases} data-original={row.original} data-cellscript={row.cellscript}>
+            <th scope="row" colspan="2">
+              <a href={row.evidence} target="_blank" rel="noopener noreferrer">
+                {row.en === row.zh ? row.en : <><span lang="en">{row.en}</span><span lang="zh">{row.zh}</span></>}
+                <i aria-hidden="true" set:html={arrow} />
+              </a>
+            </th>
+            <TranslationMetrics {...row} />
+          </tr>
+        ))}
+        {repo.study && (
+          <tr class="gt-study" id={`${repo.slug}-study`}>
+            <td colspan="6">
+              <a href={repo.study.href} target="_blank" rel="noopener noreferrer">
+                <span lang="en">0.40 evidence</span><span lang="zh">0.40 实测</span>
+                <i aria-hidden="true" set:html={arrow} />
+              </a>
+              <span lang="en">{repo.study.en}</span>
+              <span lang="zh">{repo.study.zh}</span>{" "}
+              <a href={(offline ? "" : "/porting/report/") + "#cost-" + repo.slug} data-astro-reload>
+                <span lang="en">Cost details</span><span lang="zh">成本明细</span>
+              </a>
+            </td>
+          </tr>
+        )}
+      </tbody>
+    ))}
+  </table>
+  <p class="gt-note">
+    <span lang="en">Each pair of bars has its own scale. Cycle totals sum the measured groups. Four Nostr Binding cases and six Time Scripts cases each run two contracts and count once per repository.</span>
+    <span lang="zh">每行的两根条形按该行数据缩放。总周期为实测脚本组之和。Nostr Binding 有 4 组用例、Time Scripts 有 6 组用例同时运行两个合约，仓库汇总时每组只计一次。</span>
+  </p>
+</section>
+
+<script is:inline data-astro-rerun>
+  (() => {
+    const matrix = document.getElementById("contract-matrix");
+    const table = matrix.querySelector("table");
+    const head = table.tHead;
+    const all = matrix.querySelector(".gt-toggle-all");
+    const groups = Array.from(table.tBodies, body => ({
+      body,
+      summary: body.rows[0],
+      toggle: body.querySelector(".gt-toggle"),
+      contracts: Array.from(body.querySelectorAll(".gt-contract")),
+      study: body.querySelector(".gt-study"),
+    }));
+
+    function setExpanded(group, expanded) {
+      group.toggle.setAttribute("aria-expanded", String(expanded));
+      group.body.toggleAttribute("data-collapsed", !expanded);
+    }
+
+    function syncAll() {
+      all.toggleAttribute("data-expanded", groups.every(group => !group.body.hasAttribute("data-collapsed")));
+    }
+
+    for (const group of groups) {
+      setExpanded(group, false);
+      group.toggle.disabled = false;
+      group.summary.addEventListener("click", event => {
+        if (event.target.closest("a")) return;
+        if (!event.target.closest("button") && window.getSelection()?.type === "Range") return;
+        setExpanded(group, group.body.hasAttribute("data-collapsed"));
+        syncAll();
+      });
+    }
+    all.hidden = false;
+    all.addEventListener("click", () => {
+      const expand = !all.hasAttribute("data-expanded");
+      for (const group of groups) setExpanded(group, expand);
+      syncAll();
+    });
+
+    function sort(button, direction) {
+      const key = button.dataset.sort;
+      const lang = document.documentElement.lang === "zh" ? "zh" : "en";
+      const collator = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
+      const value = row => {
+        if (key === "name") {
+          const label = row.querySelector(".gt-toggle, a");
+          return (label.querySelector('[lang="' + lang + '"]') || label).textContent.trim();
+        }
+        if (key === "change") return row.dataset.cellscript / row.dataset.original;
+        return Number(row.dataset[key]);
+      };
+      const order = direction === "ascending" ? 1 : -1;
+      const compare = key === "name" ? collator.compare : (a, b) => a - b;
+      const compareRows = (a, b) => order * compare(value(a), value(b));
+      const sorted = groups.slice().sort((a, b) => compareRows(a.summary, b.summary));
+      if (key !== "contracts") {
+        for (const group of sorted) {
+          for (const row of group.contracts.slice().sort(compareRows)) {
+            group.body.insertBefore(row, group.study);
+          }
+        }
+      }
+      table.append(...sorted.map(group => group.body));
+      head.querySelector("[aria-sort]")?.removeAttribute("aria-sort");
+      button.closest("th").setAttribute("aria-sort", direction);
+    }
+
+    for (const button of head.querySelectorAll("button")) {
+      button.disabled = false;
+      button.addEventListener("click", () => {
+        const current = button.closest("th").getAttribute("aria-sort");
+        const offset = table.getBoundingClientRect().top - head.getBoundingClientRect().top;
+        sort(button, current === "ascending" ? "descending" : "ascending");
+        if (offset < -1) window.scrollBy({ top: offset, behavior: "instant" });
+      });
+    }
+    const byName = head.querySelector('[data-sort="name"]');
+    sort(byName, "ascending");
+    const observer = new MutationObserver(() => {
+      const direction = byName.closest("th").getAttribute("aria-sort");
+      if (direction) sort(byName, direction);
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    document.addEventListener("astro:before-swap", () => observer.disconnect(), { once: true });
+  })();
+</script>

@@ -1,0 +1,35 @@
+---
+import IntegrationLayout from "../layouts/IntegrationLayout.astro";
+import PoolScene from "../components/PoolScene.astro";
+import { fill } from "../data/trade-story";
+import { finance } from "../data/story-chapters";
+---
+<IntegrationLayout
+  page="defi"
+  headline={[{ en: "One trade.", zh: "一笔交易，" }, { en: "Three contracts.", zh: "三份合约。" }]}
+  scenes={[
+    {
+      label: { en: "Order", zh: "订单" },
+      caption: {
+        en: [`The seller offers ${fill.sold}\u00a0A. The `, finance("order", "order contract"), ` requires at least ${fill.minimum}\u00a0B.`],
+        zh: [finance("order", "订单合约"), `守住卖家的底价。这次卖出 ${fill.sold}\u00a0A，至少要收到 ${fill.minimum}\u00a0B。`],
+      },
+    },
+    {
+      label: { en: "Pool", zh: "资金池" },
+      caption: {
+        en: ["The ", finance("pool", "pool contract"), ` checks the swap. The buyer puts in ${fill.input}\u00a0A and the pool pays out ${fill.paid}\u00a0B.`],
+        zh: [`买家用 ${fill.input}\u00a0A 从池中换出 ${fill.paid}\u00a0B。`, finance("pool", "资金池合约"), "核对报价和两边的储备变化。"],
+      },
+    },
+    {
+      label: { en: "Settlement", zh: "结算" },
+      caption: {
+        en: ["The ", finance("settlement", "settlement contract"), ` checks ${fill.sold}\u00a0A for the buyer and ${fill.paid}\u00a0B for the seller, extra ${fill.paid - fill.minimum}\u00a0B included.`],
+        zh: [finance("settlement", "结算合约"), `核对双方到账。买家拿到 ${fill.sold}\u00a0A，卖家收到全部 ${fill.paid}\u00a0B，比底价多 ${fill.paid - fill.minimum}\u00a0B。`],
+      },
+    },
+  ]}
+>
+  <PoolScene />
+</IntegrationLayout>

@@ -1,0 +1,75 @@
+---
+import { artwork } from "../lib/artwork";
+import T from "./Bilingual.astro";
+const bridge = (spread: number, twist: number) => {
+  const top = 200 + spread;
+  const low = 349 - spread;
+  const x = 507 + twist;
+  return `M195 430 C318 385 312 ${top} 419 ${top}
+    C${x} ${top} ${x} ${low} 591 ${low}
+    C707 ${low} 722 202 806 200`;
+};
+const strands = Array.from({ length: 37 }, (_, i) => {
+  const angle = (i / 37) * Math.PI * 2;
+  return { d: bridge(Math.round(Math.sin(angle) * 74), Math.round(Math.cos(angle) * 56)), index: i };
+});
+const bases = [
+  [0, 1.625, 56.328, 35.938],
+  [2, 62.438, 26.719, 35.938],
+] as const;
+const ends = [
+  ["receiver", 3, 67.25, 6.953, 26.375],
+  ["sender", 1, 6.375, 36.563, 26.375],
+] as const;
+// Painted back to front. Each cube ends in the same slot on the far side.
+const payments = [
+  [4, 6.375, 41.484, 12.625],
+  [5, 20.188, 40.391, 12.563],
+  [6, 14.188, 45.234, 12.563],
+] as const;
+---
+<div class="scene fiber">
+  <div class="node-shadow"></div>
+  <div class="node-shadow far"></div>
+  {bases.map(([tile, x, y, width]) => (
+    <img src={artwork(`stories/fiber${tile}.webp`)} style={`left:${x}%;top:${y}%;width:${width}%`} alt="" />
+  ))}
+  <div class="story-layer" data-part="bridge">
+    <svg class="story-layer" viewBox="0 0 1000 800" fill="none">
+      <defs>
+        <linearGradient id="thread" x1="0" x2="1" y1="0" y2="0">
+          <stop stop-color="#604185"/>
+          <stop offset=".25" stop-color="#8351e8"/>
+          <stop offset=".46" stop-color="#f0a5e7"/>
+          <stop offset=".58" stop-color="#7932da"/>
+          <stop offset=".8" stop-color="#d981d1"/>
+          <stop offset="1" stop-color="#604185"/>
+        </linearGradient>
+      </defs>
+      {strands.map(({ d, index }) => (
+        <path d={d} stroke="url(#thread)" opacity={index < 19 ? .45 : .9} stroke-width={index % 6 === 1 ? 4.2 : 1.6}/>
+      ))}
+      <path d={bridge(0,0)} stroke="currentColor" stroke-width="3" data-route />
+      <path d={bridge(6,3)} stroke="#f8ecff" stroke-width="2" />
+    </svg>
+  </div>
+  {ends.map(([name, tile, x, y, width]) => (
+    <div class="story-layer" data-part={name}>
+      <img src={artwork(`stories/fiber${tile}.webp`)} style={`left:${x}%;top:${y}%;width:${width}%`} alt="" />
+    </div>
+  ))}
+  {payments.map(([tile, x, y, width]) => (
+    <div class="story-layer" data-part="payment">
+      <img src={artwork(`stories/fiber${tile}.webp`)} style={`left:${x}%;top:${y}%;width:${width}%`} alt="" />
+    </div>
+  ))}
+  {([
+    ["Lin", "小林", [8, 7, 6, 5]],
+    ["An", "阿安", [5, 6, 7, 8]],
+  ] as const).map(([en, zh, amounts], side) => (
+    <div class:list={["model-note", side ? "receiver-note" : "sender-note"]}>
+      <T en={en} zh={zh} />
+      <b>{amounts.map((amount, index) => <span data-balance={index}>{amount}</span>)}</b>
+    </div>
+  ))}
+</div>

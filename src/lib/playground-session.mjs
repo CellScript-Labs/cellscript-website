@@ -1,4 +1,5 @@
 export const PLAYGROUND_SESSION_STORAGE_KEY = "cellscript-playground-session-v1";
+export const PLAYGROUND_DRAFT_STORAGE_KEY = "cellscript-playground-draft-v1";
 export const PLAYGROUND_GUIDE_STORAGE_KEY = "cellscript-playground-guide-v1";
 
 const byteLength = (value) => new TextEncoder().encode(value).length;
@@ -42,20 +43,21 @@ export const normalisePlaygroundSession = (
   };
 };
 
-export const readPlaygroundSession = (storage, limits) => {
+export const readPlaygroundSession = (storage, limits, key = PLAYGROUND_SESSION_STORAGE_KEY) => {
   try {
-    const raw = storage?.getItem(PLAYGROUND_SESSION_STORAGE_KEY);
+    const raw = storage?.getItem(key);
     return raw ? normalisePlaygroundSession(JSON.parse(raw), limits) : null;
   } catch {
     return null;
   }
 };
 
-export const writePlaygroundSession = (storage, value, limits) => {
+export const writePlaygroundSession = (storage, value, limits, key = PLAYGROUND_SESSION_STORAGE_KEY) => {
   try {
     const session = normalisePlaygroundSession(value, limits);
     if (!session) return false;
-    storage?.setItem(PLAYGROUND_SESSION_STORAGE_KEY, JSON.stringify(session));
+    if (!storage?.setItem) return false;
+    storage.setItem(key, JSON.stringify(session));
     return true;
   } catch {
     return false;

@@ -3,7 +3,7 @@ import "../styles/global.css";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteIcons from "../components/SiteIcons.astro";
 import SitePreferencesBootstrap from "../components/SitePreferencesBootstrap.astro";
-import BrandMark from "../components/BrandMark.astro";
+import CellFlow from "../components/CellFlow.astro";
 import { ClientRouter } from "astro:transitions";
 import { links } from "../data/site";
 import { defaultLocale, translations } from "../i18n/translations";
@@ -23,29 +23,15 @@ const title = `CellScript — ${t.notFound.eyebrow}`;
     <SiteIcons />
     <title>{title}</title>
     <SitePreferencesBootstrap />
-    <script is:inline>
-      (() => {
-        const match = window.location.pathname.match(/^\/registry\/package\/([^/]+)\/([^/]+)\/?$/);
-        if (!match) return;
-        try {
-          const target = new URL("/registry/package/", window.location.origin);
-          target.searchParams.set("namespace", decodeURIComponent(match[1]));
-          target.searchParams.set("name", decodeURIComponent(match[2]));
-          window.location.replace(target);
-        } catch {
-          // Malformed path escapes stay on the normal 404 page.
-        }
-      })();
-    </script>
     <ClientRouter />
   </head>
   <body class="not-found-body">
     <a class="skip-link" href="#not-found" data-i18n="a11y.skipToContent">{t.a11y.skipToContent}</a>
-    <SiteHeader />
+    <SiteHeader page="notFound" />
     <main id="not-found" class="not-found-page">
-      <section class="not-found-card spotlight-card">
-        <div class="not-found-brand"><BrandMark /></div>
-        <p class="registry-eyebrow" data-i18n="notFound.eyebrow">{t.notFound.eyebrow}</p>
+      <section class="not-found-card">
+        <div class="not-found-brand"><CellFlow /></div>
+        <p class="not-found-label" data-i18n="notFound.eyebrow">{t.notFound.eyebrow}</p>
         <h1 class="not-found-title" data-i18n="notFound.title">{t.notFound.title}</h1>
         <p class="not-found-lead" data-i18n="notFound.lead">{t.notFound.lead}</p>
         <div class="not-found-actions">
@@ -75,25 +61,26 @@ const title = `CellScript — ${t.notFound.eyebrow}`;
         max-width: 560px;
         text-align: center;
         padding: clamp(28px, 5vw, 48px);
-        border: 1px solid var(--line-soft);
-        border-radius: var(--radius);
-        background: var(--panel);
-        box-shadow: 0 22px 80px var(--shadow-soft);
       }
 
-      .not-found-brand .brand-mark {
-        width: 64px;
-        height: 64px;
-        margin: 0 auto 18px;
-        display: block;
+      .not-found-brand {
+        position: relative;
+        width: 180px;
+        height: 192px;
+        margin: 0 auto;
+      }
+
+      .not-found-label {
+        color: var(--accent);
+        font: 550 .8rem var(--font-mono);
       }
 
       .not-found-title {
         margin: 8px 0 0;
         font-family: var(--font-sans);
         font-size: clamp(1.8rem, 4vw, 2.4rem);
-        font-weight: 700;
-        letter-spacing: -0.01em;
+        font-weight: 615;
+        letter-spacing: -.048em;
         line-height: 1.1;
         color: var(--text);
       }
@@ -115,9 +102,5 @@ const title = `CellScript — ${t.notFound.eyebrow}`;
       }
     </style>
 
-    <script is:inline define:vars={{ i18n: translations, initialLocale: locale }}>
-      window.__CELLSCRIPT_I18N__ = i18n;
-      window.__CELLSCRIPT_DEFAULT_LOCALE__ = initialLocale;
-    </script>
   </body>
 </html>

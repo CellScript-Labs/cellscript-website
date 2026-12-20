@@ -1,38 +1,41 @@
 ---
 import "../styles/global.css";
+import "../styles/manual.css";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteIcons from "../components/SiteIcons.astro";
+import T from "../components/Bilingual.astro";
+import TransferExample from "../components/TransferExample.astro";
 import SitePreferencesBootstrap from "../components/SitePreferencesBootstrap.astro";
 import { ClientRouter } from "astro:transitions";
 import { defaultLocale, translations } from "../i18n/translations";
-import type { DocsNeighbor, DocsPage } from "../lib/docs";
-import arrowLeftIcon from "@phosphor-icons/core/regular/arrow-left.svg?raw";
-import arrowRightIcon from "@phosphor-icons/core/regular/arrow-right.svg?raw";
-import listIcon from "@phosphor-icons/core/regular/list-bullets.svg?raw";
-import searchIcon from "@phosphor-icons/core/regular/magnifying-glass.svg?raw";
+import type { DocsPage } from "../lib/docs";
+import left from "@phosphor-icons/core/regular/arrow-left.svg?raw";
+import right from "@phosphor-icons/core/regular/arrow-right.svg?raw";
+import caret from "@phosphor-icons/core/regular/caret-down.svg?raw";
+import search from "@phosphor-icons/core/regular/magnifying-glass.svg?raw";
+import copy from "@phosphor-icons/core/regular/copy.svg?raw";
+import check from "@phosphor-icons/core/regular/check.svg?raw";
+import link from "@phosphor-icons/core/regular/link-simple.svg?raw";
 
-interface Props {
-  page: DocsPage;
-  pages: DocsPage[];
-  previous?: DocsNeighbor;
-  next?: DocsNeighbor;
-}
-
+interface Props { page: DocsPage; pages: DocsPage[]; previous?: DocsPage; next?: DocsPage; }
 const { page, pages, previous, next } = Astro.props;
-const locale = defaultLocale;
-const t = translations[locale];
-const title = `${page.title} — CellScript Docs`;
+const t = translations[defaultLocale];
+const title = page.title.en + " · CellScript Docs";
+const address = new URL(page.href, Astro.site);
 ---
-
 <!doctype html>
-<html lang={locale} data-theme="light" data-locale={locale}>
+<html lang={defaultLocale} data-theme="light" data-locale={defaultLocale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content={page.description || t.navRail.docsDesc} />
+    <meta name="description" content={page.lead.en} data-english={page.lead.en} data-chinese={page.lead.zh} />
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={page.description || t.navRail.docsDesc} />
+    <meta property="og:description" content={page.lead.en} />
+    <link rel="canonical" href={address} />
+    <link rel="alternate" hreflang="en" href={address + "?lang=en"} />
+    <link rel="alternate" hreflang="zh" href={address + "?lang=zh"} />
+    <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
     <SiteIcons />
     <title>{title}</title>
     <SitePreferencesBootstrap />
@@ -41,156 +44,83 @@ const title = `${page.title} — CellScript Docs`;
   <body class="docs-body">
     <a class="skip-link" href="#docs-content" data-i18n="a11y.skipToContent">{t.a11y.skipToContent}</a>
     <SiteHeader page="docs" />
-
     <main class="docs-shell" id="docs-content">
-      <aside class="docs-sidebar" aria-label="Docs pages">
-        <div class="docs-sidebar-head">
-          <span class="docs-sidebar-icon" aria-hidden="true" set:html={listIcon}></span>
-          <span>Docs</span>
-        </div>
+      <!-- Start collapsed so a fragment on a phone lands after the closed menu. -->
+      <details class="docs-sidebar">
+        <summary class="docs-sidebar-head">
+          <span data-i18n="docsIndex.browse">{t.docsIndex.browse}</span>
+          <i class="docs-caret" aria-hidden="true" set:html={caret} />
+        </summary>
         <div class="docs-search-box">
-          <span class="docs-search-icon" aria-hidden="true" set:html={searchIcon}></span>
-          <input
-            type="search"
-            class="docs-search-input"
-            placeholder="Search docs…"
-            aria-label="Search docs"
-            data-docs-search
-            autocomplete="off"
-          />
+          <i class="docs-search-icon" aria-hidden="true" set:html={search} />
+          <input type="search" class="docs-search-input" placeholder={t.docsIndex.search} data-i18n-placeholder="docsIndex.search"
+            aria-label={t.docsIndex.search} data-i18n-aria-label="docsIndex.search" data-docs-search autocomplete="off" aria-keyshortcuts="/" />
+          <kbd>/</kbd>
         </div>
         <nav class="docs-nav" data-docs-nav>
-          {pages.map((item) => (
-            <a href={item.href} class:list={["docs-nav-link", item.slug === page.slug && "active"]} data-docs-title={item.title.toLowerCase()}>
-              <span>{item.title}</span>
-            </a>
+          {pages.map((item,i) => (
+            <>
+              {item.group.en !== pages[i-1]?.group.en && <strong class="manual-group"><T {...item.group} /></strong>}
+              <a href={item.href} class:list={["docs-nav-link",item.slug === page.slug && "active"]}
+                aria-current={item.slug === page.slug ? "page" : undefined}
+                data-docs-title={[item.title.en, item.title.zh, item.lead.en, item.lead.zh].join(" ").toLowerCase()}>
+                <T {...item.title} />
+              </a>
+            </>
           ))}
         </nav>
-      </aside>
-
+        <p class="docs-empty" hidden role="status" data-i18n="docsIndex.empty">{t.docsIndex.empty}</p>
+      </details>
       <article class="docs-article">
         <header class="docs-hero">
-          <p class="docs-eyebrow">CellScript Wiki</p>
-          <h1>{page.title}</h1>
+          <p class="docs-eyebrow"><T {...page.group} /></p>
+          <h1><T {...page.title} /></h1>
+          <p><T {...page.lead} /></p>
         </header>
-
-        <div class="docs-content" set:html={page.html} />
-
-        <nav class="docs-pagination" aria-label="Docs pagination">
+        <details class="docs-toc-mobile" data-docs-toc-mobile>
+          <summary data-i18n="docsIndex.onPage">{t.docsIndex.onPage}</summary>
+          <nav>{page.sections.map(s => <a href={"#" + s.id}><T {...s.title} /></a>)}</nav>
+        </details>
+        <div class="docs-content">
+          {page.sections.map(s => (
+            <section>
+              <h2 id={s.id}>
+                <a class="manual-anchor" href={"#" + s.id}><T {...s.title} /><i aria-hidden="true" set:html={link} /></a>
+              </h2>
+              {s.body.en === s.body.zh ? <div set:html={s.body.en} /> : <><div lang="en" set:html={s.body.en} /><div lang="zh" set:html={s.body.zh} /></>}
+              {page.slug === "" && s.id === "first-transfer" && <TransferExample />}
+            </section>
+          ))}
+        </div>
+        <nav class="docs-pagination" aria-label={t.docsIndex.browse} data-i18n-aria-label="docsIndex.browse">
           {previous ? (
             <a class="docs-page-card" href={previous.href}>
-              <span class="docs-page-icon" aria-hidden="true" set:html={arrowLeftIcon}></span>
-              <span>
-                <small>Previous</small>
-                <strong>{previous.title}</strong>
-              </span>
+              <i class="docs-page-icon" aria-hidden="true" set:html={left} />
+              <span><small data-i18n="docsIndex.previous">{t.docsIndex.previous}</small><strong><T {...previous.title}/></strong></span>
             </a>
           ) : <span></span>}
           {next && (
             <a class="docs-page-card docs-page-card-next" href={next.href}>
-              <span>
-                <small>Next</small>
-                <strong>{next.title}</strong>
-              </span>
-              <span class="docs-page-icon" aria-hidden="true" set:html={arrowRightIcon}></span>
+              <span><small data-i18n="docsIndex.next">{t.docsIndex.next}</small><strong><T {...next.title}/></strong></span>
+              <i class="docs-page-icon" aria-hidden="true" set:html={right} />
             </a>
           )}
         </nav>
-
-        <details class="docs-toc-mobile" data-docs-toc-mobile>
-          <summary>On this page</summary>
-          <nav>
-            {page.headings.filter((heading) => heading.depth > 1).map((heading) => (
-              <a href={`#${heading.id}`} class={`depth-${heading.depth}`}>{heading.text}</a>
-            ))}
-          </nav>
-        </details>
       </article>
-
-      <aside class="docs-toc" aria-label="On this page">
-        <span class="docs-toc-title">On this page</span>
-        <nav>
-          {page.headings.filter((heading) => heading.depth > 1).map((heading) => (
-            <a href={`#${heading.id}`} class={`depth-${heading.depth}`}>{heading.text}</a>
-          ))}
-        </nav>
+      <aside class="docs-toc" aria-label={t.docsIndex.onPage} data-i18n-aria-label="docsIndex.onPage">
+        <span class="docs-toc-title" data-i18n="docsIndex.onPage">{t.docsIndex.onPage}</span>
+        <nav>{page.sections.map(s => <a href={"#" + s.id}><T {...s.title} /></a>)}</nav>
       </aside>
     </main>
-
+    <template id="copy-snippet">
+      <button type="button" class="copy-snippet">
+        <i aria-hidden="true" set:html={copy} /><i aria-hidden="true" set:html={check} />
+        <span class="manual-sr"><T en="Copy code" zh="复制代码" /></span>
+        <span class="manual-sr" role="status"><T en="Copied" zh="已复制" /></span>
+      </button>
+    </template>
     <script>
-      // ---- Docs sidebar search ----
-      const searchInput = document.querySelector<HTMLInputElement>("[data-docs-search]");
-      const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>(".docs-nav-link"));
-      searchInput?.addEventListener("input", () => {
-        const query = (searchInput.value || "").toLowerCase().trim();
-        navLinks.forEach((link) => {
-          const title = link.dataset.docsTitle ?? "";
-          const visible = !query || title.includes(query);
-          link.style.display = visible ? "" : "none";
-        });
-      });
-    </script>
-
-    <script>
-      let mermaidModule: typeof import("mermaid") | undefined;
-      let mermaidRenderVersion = 0;
-
-      const renderMermaid = async () => {
-        const blocks = Array.from(document.querySelectorAll<HTMLElement>(".docs-content pre.mermaid"));
-        if (!blocks.length) return;
-        blocks.forEach((block) => {
-          block.dataset.mermaidSource ||= block.textContent || "";
-        });
-
-        const renderVersion = ++mermaidRenderVersion;
-        mermaidModule ??= await import("mermaid");
-        if (renderVersion !== mermaidRenderVersion) return;
-
-        const mermaid = mermaidModule.default;
-        const root = document.documentElement;
-        const styles = getComputedStyle(root);
-        const token = (name: string) => styles.getPropertyValue(name).trim();
-        const darkMode = root.dataset.theme === "dark";
-        mermaid.initialize({
-          startOnLoad: false,
-          securityLevel: "strict",
-          theme: "base",
-          themeVariables: {
-            darkMode,
-            background: token("--diagram-background"),
-            primaryColor: token("--diagram-primary"),
-            primaryTextColor: token("--diagram-primary-text"),
-            primaryBorderColor: token("--diagram-primary-border"),
-            secondaryColor: token("--diagram-secondary"),
-            secondaryTextColor: token("--diagram-secondary-text"),
-            secondaryBorderColor: token("--diagram-secondary-border"),
-            tertiaryColor: token("--diagram-tertiary"),
-            tertiaryTextColor: token("--diagram-tertiary-text"),
-            tertiaryBorderColor: token("--diagram-tertiary-border"),
-            lineColor: token("--diagram-line"),
-            textColor: token("--diagram-primary-text"),
-            edgeLabelBackground: token("--diagram-edge-label"),
-            noteBkgColor: token("--diagram-note"),
-            noteTextColor: token("--diagram-note-text"),
-            noteBorderColor: token("--diagram-note-border"),
-            fontFamily: "Outfit, system-ui, sans-serif",
-          },
-        });
-        blocks.forEach((block) => {
-          block.textContent = block.dataset.mermaidSource || "";
-          block.removeAttribute("data-processed");
-        });
-        await mermaid.run({ nodes: blocks }).catch(() => {});
-      };
-
-      renderMermaid().catch(() => {});
-      document.addEventListener("astro:page-load", () => renderMermaid().catch(() => {}));
-      const observer = new MutationObserver((records) => {
-        if (records.some((record) => record.type === "attributes" && record.attributeName === "data-theme")) {
-          renderMermaid().catch(() => {});
-        }
-      });
-      observer.observe(document.documentElement, { attributes: true });
+      import "../lib/manual";
     </script>
   </body>
 </html>

@@ -1,0 +1,36 @@
+---
+import IntegrationLayout from "../layouts/IntegrationLayout.astro";
+import FiberScene from "../components/FiberScene.astro";
+import { fiber } from "../data/story-chapters";
+
+const token = fiber("ordinary_fungible", "FiberToken");
+---
+<IntegrationLayout
+  page="fiber"
+  headline={[{ en: "CellScript assets.", zh: "合约管资产，" }, { en: "Fiber payments.", zh: "Fiber 管支付。" }]}
+  scenes={[
+    {
+      label: { en: "Open", zh: "开通" },
+      caption: {
+        en: ["Lin opens a channel with 8 tokens and An adds 5. ", token, ", a CellScript contract, checks all 13 on CKB."],
+        zh: ["小林存入 8\u00a0枚，阿安存入 5\u00a0枚。开通道时，CellScript 合约 ", token, " 在链上核对这 13\u00a0枚代币。"],
+      },
+    },
+    {
+      label: { en: "Pay", zh: "支付" },
+      caption: {
+        en: ["Lin pays An one token three times. Fiber updates the balances without running ", token, " for each payment."],
+        zh: ["小林给阿安付了三次，每次 1\u00a0枚。Fiber 在通道里更新余额，无需逐笔在链上执行 ", token, " 合约。"],
+      },
+    },
+    {
+      label: { en: "Settle", zh: "结算" },
+      caption: {
+        en: ["Lin takes out 5 and An takes out 8. On CKB, the ", token, " contract checks that the total is still 13."],
+        zh: ["双方在 CKB 上关闭通道。小林取回 5\u00a0枚，阿安取回 8\u00a0枚。", token, " 合约核对总数仍是 13\u00a0枚。"],
+      },
+    },
+  ]}
+>
+  <FiberScene />
+</IntegrationLayout>

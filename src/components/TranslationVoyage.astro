@@ -1,0 +1,101 @@
+---
+import "../styles/voyage.css";
+import T from "./Bilingual.astro";
+import { artwork } from "../lib/artwork";
+const art = (name: string) => artwork(`translation/${name}.webp`);
+// Coordinates in the 1000 × 800 projection, in painter's order.
+const buildings = [
+  [510, 210, 128, 218], [592, 190, 84, 139], [648, 182, 84, 139],
+  [709, 158, 84, 167], [766, 182, 84, 139], [805, 210, 84, 139],
+  [636, 221, 84, 139], [685, 221, 84, 139], [744, 222, 84, 139], [668, 257, 84, 139],
+];
+const routes = [
+  "M372 574 C427 524 428 458 524 420",
+  "M361 609 C453 617 558 519 624 445",
+  "M326 648 C441 722 664 602 767 467",
+];
+const ripples = [
+  [86,413], [305,365], [344,427], [424,357], [395,416], [145,682], [36,664],
+  [297,700], [385,718], [500,679], [576,650], [673,630], [816,560], [904,461],
+  [820,507], [612,562], [438,621], [483,547], [458,505], [570,474], [526,292],
+  [529,185], [336,492], [676,499], [203,316], [122,350], [951,304], [843,605],
+];
+---
+<translation-voyage class="gt-scene">
+  <figure>
+    <div class="gt-stage" aria-hidden="true">
+      <svg class="gt-sea" viewBox="0 0 1000 800" fill="none">
+        <defs>
+          <radialGradient id="gt-ocean">
+            <stop stop-color="var(--sea)" />
+            <stop offset=".62" stop-color="var(--sea)" stop-opacity=".72" />
+            <stop offset="1" stop-color="var(--sea)" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="gt-depth">
+            <stop stop-color="#6a4cb0" stop-opacity=".6" />
+            <stop offset="1" stop-color="#7858de" stop-opacity="0" />
+          </radialGradient>
+          <path id="gt-wave" d="m-19 0q7 3 14 0t14 0t12 0m-14 8h12" />
+          <path id="gt-gull" d="M-19 -7Q-4 -6 0 3Q7 -9 21 -10" />
+        </defs>
+        <ellipse cx="498" cy="425" rx="586" ry="339" transform="rotate(-22 498 425)" fill="url(#gt-ocean)" />
+        <ellipse cx="192" cy="584" rx="233" ry="122" fill="url(#gt-depth)" />
+        <g class="gt-distant">
+          <ellipse cx="743" cy="344" rx="296" ry="116" fill="url(#gt-depth)" />
+          <path d="M480 317q-71 -19 -12 -62M494 338q125 139 342 90q83 24 131 -65M576 412q72 50 237 36" stroke="var(--foam)" stroke-width="4" stroke-linecap="round" />
+        </g>
+        <path d="M12 612q114 110 279 40l62 -39M43 665q112 51 226 17M20 513l19 -18" stroke="var(--foam)" stroke-width="4" stroke-linecap="round"/>
+        <g stroke="var(--foam)" stroke-width="3" stroke-linecap="round">
+          {ripples.map(([x,y],i) => <use href="#gt-wave" transform={`translate(${x} ${y}) scale(${i%3===0 ? 1 : .62})`} />)}
+        </g>
+        <g class="gt-routes" stroke="var(--accent)" stroke-width="2.8" stroke-dasharray="6 12" stroke-linecap="round">
+          {routes.map(d => <path d={d} />)}
+        </g>
+        <g class="gt-gulls" stroke="#8871bf" stroke-width="4" stroke-linecap="round">
+          <use href="#gt-gull" transform="translate(335 200) rotate(12)" />
+          <use href="#gt-gull" transform="translate(394 161) scale(.68) rotate(-13)" />
+          <use href="#gt-gull" transform="translate(408 216) scale(.54)" />
+        </g>
+      </svg>
+      <img class="gt-port" src={art("old")} width="410" height="400" alt="" />
+      <img class="gt-distant gt-coast" src={art("new")} width="562" height="431" alt="" fetchpriority="high" />
+      {buildings.map(([x,y,width,height],i) =>
+        <img class="gt-home" src={art(`house${i}`)} width={width} height={height} alt=""
+          style={`left:${x/10}%;top:${y/8}%;width:${width/10}%`} />
+      )}
+      <svg class="gt-fog" viewBox="0 0 1000 800" fill="none">
+        <defs>
+          <linearGradient id="gt-mist" x2="0" y2="1">
+            <stop stop-color="var(--cloud)" />
+            <stop offset="1" stop-color="var(--haze)" stop-opacity=".45"/>
+          </linearGradient>
+          <path id="gt-cloud" d="M-210 22q12-30 61-33q23-70 109-51q50-90 131-26q58-4 73 52q67 6 64 43q-13 28-233 33q-184 5-205-18Z" fill="url(#gt-mist)" />
+        </defs>
+        <g class="gt-mist-west">
+          <use href="#gt-cloud" transform="translate(635 247) scale(1.03 .9)" />
+          <use href="#gt-cloud" transform="translate(693 363) scale(1.3 .66)" />
+        </g>
+        <g class="gt-mist-east">
+          <use href="#gt-cloud" transform="translate(803 298) scale(.94 1)" />
+          <use href="#gt-cloud" transform="translate(726 174) scale(.84 .52)" />
+        </g>
+      </svg>
+      {buildings.map((_, i) =>
+        <div class="gt-ship">
+          <svg viewBox="0 0 212 200" fill="none">
+            <ellipse cx="102" cy="158" rx="84" ry="18" transform="rotate(-13 102 158)" fill="#6051ab" fill-opacity=".3"/>
+            <path d="M175 138Q127 173 8 174M180 141Q145 173 -26 205M69 160L-32 169" stroke="var(--foam)" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <img src={art("sail")} width="212" height="200" alt="" fetchpriority={i === 0 ? "high" : "auto"} />
+        </div>
+      )}
+    </div>
+    <figcaption>
+      <T en="A fleet sails to a new shore. The village grows with each arrival."
+        zh="船队陆续抵达新大陆，每有一艘靠岸，港口就多一座建筑。" />
+    </figcaption>
+  </figure>
+</translation-voyage>
+<script>
+  import "../lib/translation/voyage";
+</script>

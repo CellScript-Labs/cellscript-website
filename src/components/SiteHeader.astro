@@ -1,6 +1,7 @@
 ---
 import { defaultLocale, translations } from "../i18n/translations";
 import { links } from "../data/site";
+import { releaseTag } from "../lib/provenance";
 import BrandMark from "./BrandMark.astro";
 import bookOpenIcon from "@phosphor-icons/core/regular/book-open.svg?raw";
 import arrowSquareOutIcon from "@phosphor-icons/core/regular/arrow-square-out.svg?raw";
@@ -11,12 +12,40 @@ import packageIcon from "@phosphor-icons/core/regular/package.svg?raw";
 import terminalIcon from "@phosphor-icons/core/regular/terminal-window.svg?raw";
 import xIcon from "@phosphor-icons/core/regular/x.svg?raw";
 
+import chartIcon from "@phosphor-icons/core/regular/chart-line-up.svg?raw";
+import pathIcon from "@phosphor-icons/core/regular/path.svg?raw";
+
+const destinations = [
+  ["docs", links.docs, "docs", bookOpenIcon],
+  ["playground", "/playground", "playground", terminalIcon],
+  ["defi", "/defi/", "defi", chartIcon],
+  ["fiber", "/fiber/", "fiber", pathIcon],
+  ["translation", "/porting/", "translation", null],
+  ["registry", "/registry", "registryBrowse", packageIcon],
+] as const;
+
 interface Props {
-  page?: "home" | "docs" | "playground" | "registry";
+  page: "home" | "notFound" | (typeof destinations)[number][0];
 }
 
-const { page = "home" } = Astro.props;
+const { page } = Astro.props;
 const t = translations[defaultLocale];
+
+// Only ship the groups this route can render, including runtime UI messages.
+const groups = {
+  home: ["meta", "hero", "heroStatus", "landing", "sections", "start", "workflow", "navRail", "footer"],
+  docs: ["docsIndex"],
+  playground: ["playground"],
+  registry: ["registry"],
+  defi: [],
+  fiber: [],
+  translation: ["footer", "translation"],
+  notFound: ["notFound"],
+} satisfies Record<Props["page"], (keyof typeof t)[]>;
+const keys = ["nav", "language", "theme", "a11y", ...groups[page]] as const;
+const messages = (locale: keyof typeof translations) =>
+  Object.fromEntries(keys.map(key => [key, translations[locale][key]]));
+const pageMessages = { en: messages("en"), zh: messages("zh") };
 ---
 
 <header class="site-header landing-header">
@@ -26,22 +55,19 @@ const t = translations[defaultLocale];
       <span>CellScript</span>
     </a>
     <div class="nav-primary" aria-label={t.nav.primary}>
-      <a class:list={["nav-link", page === "docs" && "active"]} href={links.docs} aria-label={t.nav.docs} data-i18n-aria-label="nav.docs" aria-current={page === "docs" ? "page" : undefined}>
-        <span data-i18n="nav.docs">{t.nav.docs}</span>
-      </a>
-      <a class:list={["nav-link", page === "playground" && "active"]} href="/playground" aria-label={t.nav.playground} data-i18n-aria-label="nav.playground" aria-current={page === "playground" ? "page" : undefined}>
-        <span data-i18n="nav.playground">{t.nav.playground}</span>
-      </a>
-      <a class:list={["nav-link", page === "registry" && "active"]} href="/registry" aria-label={t.nav.registryBrowse} data-i18n-aria-label="nav.registryBrowse" aria-current={page === "registry" ? "page" : undefined}>
-        <span data-i18n="nav.registryBrowse">{t.nav.registryBrowse}</span>
-      </a>
+      {destinations.map(([id, href, key]) => (
+        <a class:list={["nav-link", page === id && "active", id === "translation" && "nav-porting"]} href={href} aria-label={t.nav[key]} data-i18n-aria-label={`nav.${key}`} aria-current={page === id ? "page" : undefined}>
+          {id === "translation" && <span class="nav-porting-star" aria-hidden="true">★</span>}
+          <span data-i18n={`nav.${key}`}>{t.nav[key]}</span>
+        </a>
+      ))}
     </div>
     <div class="nav-utilities">
-      <a class="nav-utility nav-source" href={links.source} target="_blank" rel="noopener noreferrer" aria-label={t.nav.source} data-i18n-aria-label="nav.source">
+      <a class="nav-utility nav-source" href={`${links.source}/tree/${releaseTag}`} target="_blank" rel="noopener noreferrer" aria-label={t.nav.source} data-i18n-aria-label="nav.source">
         <span class="nav-icon" aria-hidden="true" set:html={githubIcon}></span>
         <span class="nav-tooltip" aria-hidden="true" data-i18n="nav.source">{t.nav.source}</span>
       </a>
-      <button class="language-toggle" type="button" data-language-toggle aria-label={t.language.aria}>
+      <button class="language-toggle" type="button" data-language-toggle title={t.language.aria}>
         <span data-language-label>{t.language.switchTo}</span>
         <span class="language-short" data-i18n="language.shortSwitch">{t.language.shortSwitch}</span>
       </button>
@@ -84,19 +110,15 @@ const t = translations[defaultLocale];
           <span class="nav-icon nav-drawer-brand-icon" aria-hidden="true"><BrandMark /></span>
           <span data-i18n="nav.overview">{t.nav.overview}</span>
         </a>
-        <a class:list={["nav-drawer-link", page === "docs" && "active"]} href={links.docs} aria-current={page === "docs" ? "page" : undefined}>
-          <span class="nav-icon" aria-hidden="true" set:html={bookOpenIcon}></span>
-          <span data-i18n="nav.docs">{t.nav.docs}</span>
-        </a>
-        <a class:list={["nav-drawer-link", page === "playground" && "active"]} href="/playground" aria-current={page === "playground" ? "page" : undefined}>
-          <span class="nav-icon" aria-hidden="true" set:html={terminalIcon}></span>
-          <span data-i18n="nav.playground">{t.nav.playground}</span>
-        </a>
-        <a class:list={["nav-drawer-link", page === "registry" && "active"]} href="/registry" aria-current={page === "registry" ? "page" : undefined}>
-          <span class="nav-icon" aria-hidden="true" set:html={packageIcon}></span>
-          <span data-i18n="nav.registryBrowse">{t.nav.registryBrowse}</span>
-        </a>
-        <a class="nav-drawer-link" href={links.source} target="_blank" rel="noopener noreferrer">
+        {destinations.map(([id, href, key, icon]) => (
+          <a class:list={["nav-drawer-link", page === id && "active", id === "translation" && "nav-porting"]} href={href} aria-current={page === id ? "page" : undefined}>
+            {id === "translation"
+              ? <span class="nav-porting-star" aria-hidden="true">★</span>
+              : <span class="nav-icon" aria-hidden="true" set:html={icon}></span>}
+            <span data-i18n={`nav.${key}`}>{t.nav[key]}</span>
+          </a>
+        ))}
+        <a class="nav-drawer-link" href={`${links.source}/tree/${releaseTag}`} target="_blank" rel="noopener noreferrer">
           <span class="nav-icon" aria-hidden="true" set:html={githubIcon}></span>
           <span data-i18n="nav.source">{t.nav.source}</span>
           <span class="nav-external-mark nav-icon" aria-hidden="true" set:html={arrowSquareOutIcon}></span>
@@ -117,9 +139,28 @@ const t = translations[defaultLocale];
   </div>
 </header>
 
-<script is:inline define:vars={{ i18n: translations, initialLocale: defaultLocale }}>
+<style is:inline>
+  .nav-primary .nav-porting {
+    gap: 5px;
+  }
+  .nav-primary .nav-porting:not(.active),
+  .nav-drawer-links .nav-porting:not(.active) {
+    color: var(--accent);
+  }
+  .nav-porting-star {
+    flex: none;
+    color: light-dark(#a46108, #ffc671);
+    font-size: 1em;
+    line-height: 1;
+    text-align: center;
+  }
+</style>
+
+<script is:inline data-astro-rerun define:vars={{ i18n: pageMessages, initialLocale: defaultLocale }}>
   (() => {
-    window.__CELLSCRIPT_I18N__ = window.__CELLSCRIPT_I18N__ || i18n;
+    // Astro keeps the document listeners across navigations. Resolve their
+    // lookups against the current page even when returning to a previous URL.
+    window.__CELLSCRIPT_I18N__ = i18n;
     window.__CELLSCRIPT_DEFAULT_LOCALE__ = window.__CELLSCRIPT_DEFAULT_LOCALE__ || initialLocale;
 
     const getMessages = () => window.__CELLSCRIPT_I18N__ || i18n;
@@ -158,7 +199,7 @@ const t = translations[defaultLocale];
     const syncLanguageToggles = () => {
       const locale = readLocale();
       document.querySelectorAll("[data-language-toggle]").forEach((button) => {
-        button.setAttribute("aria-label", getMessage("language.aria", locale) || "");
+        button.setAttribute("title", getMessage("language.aria", locale) || "");
       });
       document.querySelectorAll("[data-language-label]").forEach((label) => {
         label.textContent = getMessage("language.switchTo", locale) || "";
@@ -181,12 +222,19 @@ const t = translations[defaultLocale];
         const value = getMessage(element.dataset.i18nPlaceholder || "", locale);
         if (typeof value === "string") element.setAttribute("placeholder", value);
       });
+      document.querySelectorAll("[data-i18n-meta]").forEach((element) => {
+        const value = getMessage(element.dataset.i18nMeta || "", locale);
+        if (typeof value !== "string") return;
+        if (element.tagName === "TITLE") document.title = value;
+        else element.setAttribute("content", value);
+      });
       syncLanguageToggles();
       syncThemeToggles();
     };
 
     const setLocale = (locale) => {
       const nextLocale = locale === "zh" ? "zh" : "en";
+      window.dispatchEvent(new CustomEvent("cellscript:before-locale-change"));
       document.documentElement.dataset.locale = nextLocale;
       document.documentElement.lang = nextLocale;
       try {

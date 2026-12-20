@@ -1,0 +1,79 @@
+---
+import { artwork } from "../lib/artwork";
+import T from "./Bilingual.astro";
+import { channelBalances, poolAfterSwap } from "../lib/finance-preview.mjs";
+const { id } = Astro.props;
+const sample = poolAfterSwap(10);
+const balances = channelBalances(6);
+const format = (amount: number) => amount.toLocaleString("en-US");
+---
+{id === "orders" && (
+  <quote-example>
+    <div class="chapter-model reserve-model">
+      <img class="reserve-base" src={artwork("stories/reserves0.webp")} width="960" height="251" loading="lazy" alt="" />
+      {[
+        { en: "CKB in pool", zh: "池内 CKB", amount: sample.ckb, units: 50, layers: 15 },
+        { en: "Token units in pool", zh: "池内代币单位", amount: sample.tokens, units: 50000, layers: 10 },
+      ].map(({ en, zh, amount, units, layers }, side) => (
+        <div class="reserve-pile" data-units={units} style={{ "--amount": amount / units }}>
+          <span><T en={en} zh={zh} /><b data-reserve>{format(amount)}</b></span>
+          {Array.from({ length: layers }, (_, index) => (
+            <img src={artwork(`stories/reserves${side + 1}.webp`)} style={{ "--index": index }} loading="lazy" alt="" />
+          ))}
+        </div>
+      ))}
+    </div>
+    <div class="quote-controls">
+      <label for="trade-size"><T en="You spend" zh="付出" /> <b><output for="trade-size" data-cost>10</output> CKB</b></label>
+      <input id="trade-size" type="range" min="1" max="250" value="10" />
+      <p><T en="You receive" zh="收到" /> <b><output for="trade-size" data-quote>{format(sample.received)}</output> <T en="units" zh="个单位" /></b></p>
+      <small><T en="A separate pool starts with 500 CKB and 500,000 token units. Fee 0.3%." zh="另一座示例池初始有 500 CKB 和 50 万个代币单位，手续费为 0.3%。" /></small>
+    </div>
+  </quote-example>
+)}
+{id === "exchange" && (
+  <quote-example>
+    <label for="trade-count"><T en="Local test replay" zh="本地测试回放" /><b><output for="trade-count" data-count>6</output> / 12 <T en="trades" zh="笔" /></b></label>
+    <input id="trade-count" type="range" min="0" max="12" value="6" />
+    <div class="balances">
+      <div><span><T en="Trader" zh="买家" /></span><span><T en="Maker" zh="做市方" /></span></div>
+      <div><b data-funds="traderCkb">{format(balances.traderCkb)}</b><span>CKB →</span><b data-funds="makerCkb">{format(balances.makerCkb)}</b></div>
+      <div><b data-funds="traderTokens">{format(balances.traderTokens)}</b><span>← <T en="Units" zh="代币单位" /></span><b data-funds="makerTokens">{format(balances.makerTokens)}</b></div>
+    </div>
+    <small><T en="Each trade moves 10 CKB one way and 995,896,767 token units the other." zh="每笔换币，买家付出 10 CKB，收到 995,896,767 个代币单位。" /></small>
+  </quote-example>
+)}
+<script>
+  import { channelBalances, poolAfterSwap } from "../lib/finance-preview.mjs";
+
+  class QuoteExample extends HTMLElement {
+    connectedCallback() {
+      const slider = this.querySelector("input")!;
+      const piles = this.querySelectorAll<HTMLElement>(".reserve-pile");
+      const count = this.querySelector("output")!;
+      const amounts = this.querySelectorAll<HTMLElement>("[data-funds]");
+      const quote = this.querySelector<HTMLOutputElement>("[data-quote]");
+      const refresh = () => {
+        const n = slider.valueAsNumber;
+        count.value = slider.value;
+        if (quote) {
+          const swap = poolAfterSwap(n);
+          quote.value = swap.received.toLocaleString("en-US");
+          piles.forEach((pile, index) => {
+            const amount = index === 0 ? swap.ckb : swap.tokens;
+            pile.style.setProperty("--amount", String(amount / Number(pile.dataset.units)));
+            pile.querySelector("[data-reserve]")!.textContent = amount.toLocaleString("en-US");
+          });
+        } else {
+          const totals = channelBalances(n);
+          for (const field of amounts) {
+            field.textContent = totals[field.dataset.funds as keyof typeof totals].toLocaleString("en-US");
+          }
+        }
+      };
+      slider.oninput = refresh;
+      refresh();
+    }
+  }
+  if (!customElements.get("quote-example")) customElements.define("quote-example", QuoteExample);
+</script>

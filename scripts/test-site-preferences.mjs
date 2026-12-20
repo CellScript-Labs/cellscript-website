@@ -233,4 +233,13 @@ vm.runInNewContext(bootstrap, {
 });
 assert(reloadRoot.dataset.theme === "light", "reload did not preserve the explicit light selection");
 
+for (const lang of ["zh", "en"]) {
+  vm.runInNewContext(bootstrap, {
+    document: { documentElement: reloadRoot, location: {pathname: "/docs/", search: "?lang=" + lang} },
+    URLSearchParams,
+    localStorage,
+  });
+  assert(reloadRoot.lang === lang && stored.get("cellscript-locale") === lang, "shared guide language did not persist");
+}
+
 console.log(`site preference lifecycle ok (${pages.length} Registry routes)`);

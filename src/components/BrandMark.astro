@@ -1,24 +1,24 @@
 ---
-const base = import.meta.env.BASE_URL;
+import { compactLogo } from "../lib/artwork";
 ---
 
 <span class="brand-mark" aria-hidden="true">
   <img
     class="brand-logo brand-logo-light-theme"
-    src={`${base}icons/qins20-light.svg`}
+    src={compactLogo("light")}
     alt=""
-    width="28"
-    height="28"
+    width="96"
+    height="96"
     loading="eager"
     decoding="async"
     draggable="false"
   />
   <img
     class="brand-logo brand-logo-dark-theme"
-    src={`${base}icons/qins20-dark.svg`}
+    src={compactLogo("dark")}
     alt=""
-    width="28"
-    height="28"
+    width="96"
+    height="96"
     loading="eager"
     decoding="async"
     draggable="false"

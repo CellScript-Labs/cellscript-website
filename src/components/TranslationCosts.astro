@@ -1,0 +1,183 @@
+---
+import { breakdown, costs, scopes } from "../data/translation/costs";
+import { repositories } from "../data/translation/repositories";
+import history from "../data/translation/history.json";
+
+const compilerLink = (rev: string) => "https://github.com/CellScript-Labs/CellScript/commit/" + rev;
+const past: Record<string, typeof history.perun> = history;
+const projects = repositories.map(({ slug, name, href, study }) => ({
+  slug, name, href, study, record: costs.results[slug], old: past[slug],
+}));
+---
+<div id="costs">
+  <h2>Rust × CellScript <span lang="zh">成本对照</span></h2>
+  <p>CellScript 0.40 · <a href={compilerLink(costs.compiler)}>{costs.compiler.slice(0, 9)}</a> · CKB-VM</p>
+  <p>Read each row as total above, single-run peak below. Δ is CellScript minus Rust. × is CellScript divided by Rust. N counts measured pairs or shows Rust / CellScript coverage separately. Missing values are marked n.m. Omitted metrics were unmeasured on both sides. No ratio is available for a zero baseline or different sample sets.</p>
+  <p lang="zh">每格上行为总量，下行为单次峰值。Δ 为 CellScript 减 Rust，倍数为 CellScript 除以 Rust。N 为实测样本数，覆盖不同则按 Rust / CellScript 分列。未测项标为 n.m.，双方均无记录的指标省略。基数为零或样本不同不算倍数。</p>
+  <p>Transaction cycles include script groups. Group cycles include child programs. Traces explain costs already counted. Transaction sizes can recur across groups. The two peaks can come from different samples. Stack and touched pages use peaks only. Code sizes and capacity are per build. Fees come only from measured payments on local chains.</p>
+  <p lang="zh">整笔交易周期包含各脚本组，脚本组周期包含实际运行的子程序。分解数据已计入上层，同一交易的大小可能出现在多组中，请勿跨表相加。两侧峰值可能来自不同样本。栈与触及内存只取峰值，程序大小和部署占用按构建列出，费用只列本地链实付值。</p>
+  <button id="download-samples" type="button" hidden>Sample data · 下载逐项数据 CSV</button>
+  {projects.map(({ slug, name, record, study }) => (
+    <details class="cost-project" id={"cost-" + slug}>
+      <summary>{name}</summary>
+      <p class="cost-pins">Rust <code>{record.upstream.slice(0, 10)}</code> · CellScript <a href={study.href}>{record.head.slice(0, 10)}</a></p>
+      <p>{study.en}</p><p lang="zh">{study.zh}</p>
+      {slug === "bitcoin-spv" && (
+        <p>In the 66 Type cases, the harness added one dependency 62 times. Only 23 runs invoked the proof engine.
+          <br/><span lang="zh">66 组 Type 对照中有 62 组额外装配一个依赖，实际调用证明验证程序的有 23 组。</span></p>
+      )}
+      {slug === "did-contracts" && (
+        <p>The 15 Types and five additional verifiers occupied 1,866,608 bytes of code. The fixtures added 460 dependencies and 17,020 serialized bytes. This suite recorded no instruction, ECALL or memory counts.
+          <br/><span lang="zh">15 个 Type 连同 5 个额外验证程序共计 1,866,608 字节代码。交易中多了 460 个依赖，增加 17,020 字节。该套件未测指令、ECALL 和内存。</span></p>
+      )}
+      {slug === "session-kit" && (
+        <p>4,105 accepts and 8,788 rejections. Both runs faulted once on VM0 without an exit code. Only additive totals use replay weights.
+          <br/><span lang="zh">4,105 次成功，8,788 次拒绝。双方在 VM0 上各有一次无退出码的异常，已排除。仅可累加指标按回放次数加权。</span></p>
+      )}
+      {record.panels.map(panel => {
+        const { sections, details } = breakdown(panel);
+        return (
+          <article>
+            <small>{scopes[panel.kind]}</small>
+            <h3>{panel.en}{panel.en !== panel.zh && <span lang="zh"> · {panel.zh}</span>}</h3>
+            <div class="cost-sources">
+              {panel.paths.map(path => <a href={record.base + path}>{path.split("/").pop()}</a>)}
+            </div>
+            {[sections, details].map((group, index) => group.length > 0 && (
+              <div class="cost-wrap" tabindex="0" role="region" aria-label={panel.en + (index ? " paths" : " totals")}>
+                <table>
+                  <thead><tr>
+                    <th scope="col">{index ? "Path · 路径" : "Metric · 指标"}<span>Total / peak · 总量 / 峰值</span></th>
+                    <th scope="col">N</th><th scope="col">Rust</th><th scope="col">CellScript</th>
+                    <th scope="col">Δ</th><th scope="col">×</th>
+                  </tr></thead>
+                  {group.map(part => (
+                    <tbody>
+                      <tr><th colspan="6" scope="rowgroup">{part.label} · {part.n}</th></tr>
+                      {part.rows.map(row => (
+                        <tr>
+                          <th scope="row">{row.title}</th><td>{row.n}</td>
+                          {row.peak.map((n, i) => <td>{row.total?.[i]}<span>{n}</span></td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  ))}
+                </table>
+              </div>
+            ))}
+          </article>
+        );
+      })}
+      <a href="#costs">All repositories · 返回仓库列表</a>
+    </details>
+  ))}
+  <details class="cost-project" id="history">
+    <summary>Earlier builds · 历史构建</summary>
+    <p>69 entry points in Developer and Architect modes produced 138 ELFs. Per mode, 480 SDK checks passed and 348 were skipped. The 240 local transactions include setup. These records cover only the linked revisions.</p>
+    <p lang="zh">历史记录覆盖 69 个入口，Developer 和 Architect 两种模式共生成 138 份 ELF。每种模式的 SDK 检查通过 480 项，跳过 348 项。240 笔本地交易含初始化交易。数据仅对应下表提交，未覆盖后来新增的入口。</p>
+    <div class="cost-wrap" tabindex="0" role="region" aria-label="Historical revisions">
+      <table>
+        <thead><tr><th>Repository · 仓库</th><th>Build · 构建</th><th>Compiler · 编译器</th><th>Entries · 入口</th><th>Pass · 通过</th><th>Skip · 跳过</th></tr></thead>
+        <tbody>
+          {projects.map(({ name, href, old }) => (
+            <tr><th scope="row">{name}</th><td><a href={href + "/tree/" + old.rev + "/research/checked-v17"}>{old.rev.slice(0, 9)}</a></td>
+              <td><a href={compilerLink(old.compiler)}>{old.compiler.slice(0, 9)}</a></td>
+              <td>{old.entries}</td><td>{old.passed}</td><td>{old.skipped}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+<style is:inline>
+  #costs { margin-block: 3rem; border-top: 1px solid var(--line-soft); padding-block: 1rem; }
+  #costs p { max-width: 78ch; color: var(--text-soft); }
+  #costs button {
+    margin: .35rem 0 1.5rem; padding: .65rem 1rem; color: var(--accent); font: inherit;
+    background: var(--accent-surface); border: 0; border-radius: .65rem; cursor: pointer;
+  }
+  .cost-project { border-top: 1px solid var(--line-soft); scroll-margin-top: .75rem; padding-bottom: .2rem; }
+  .cost-project[open] { padding-bottom: 1.5rem; }
+  .cost-project summary { padding: 1.15rem 0; font-weight: 650; cursor: pointer; font-size: 1.22rem; }
+  .cost-project summary:hover, .cost-project summary::marker, .cost-project[open] summary { color: var(--accent); }
+  .cost-pins { margin: 0; font: .9rem/1.6 var(--font-mono); }
+  .cost-project article { margin: 2rem 0; }
+  .cost-project h3 { margin: .15rem 0; font-size: 1.12rem; overflow-wrap: anywhere; }
+  .cost-sources { display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: .9rem; overflow-wrap: anywhere; }
+  .cost-wrap { margin-top: .8rem; max-width: 100%; overflow-x: auto; }
+  .cost-wrap table { width: 100%; border-spacing: 0; font: .84rem/1.55 var(--font-sans); font-variant-numeric: tabular-nums; }
+  .cost-wrap :is(th, td) {
+    padding: .45rem .65rem; text-align: right; border-bottom: 1px solid var(--line-soft); white-space: nowrap;
+  }
+  .cost-wrap th:first-child { text-align: left; }
+  .cost-wrap th[scope=rowgroup] { background: var(--accent-surface); color: var(--accent); }
+  .cost-wrap th[scope=row] { font-weight: 500; }
+  .cost-wrap thead span { display: block; font-weight: 400; }
+  .cost-wrap td span { display: block; color: var(--muted); font-size: .94em; }
+  @media screen {
+    .cost-wrap th[scope=row] { position: sticky; left: 0; background: var(--bg); white-space: normal; min-width: 8rem; max-width: 35vw; }
+    .cost-wrap tr:hover td { background: var(--accent-surface); }
+  }
+  @media print {
+    #costs button { display: none; }
+    .cost-wrap { overflow: visible; }
+    .cost-wrap table { font-size: 7pt; }
+    .cost-wrap :is(th, td) { padding: 3pt; white-space: normal; overflow-wrap: anywhere; }
+    .cost-wrap tr { break-inside: avoid; }
+    .cost-project summary, .cost-wrap th[scope=rowgroup] { break-after: avoid; }
+  }
+</style>
+<script is:inline type="application/json" id="cost-samples" set:html={JSON.stringify(costs).replaceAll("<", "\\u003c")} />
+<script is:inline>
+  (() => {
+    function reveal() {
+      const item = document.getElementById(location.hash.slice(1));
+      if (item?.classList.contains("cost-project")) {
+        item.open = true;
+        item.scrollIntoView();
+      }
+    }
+    window.addEventListener("hashchange", reveal);
+    reveal();
+    let closed = [];
+    window.addEventListener("beforeprint", () => {
+      closed = [...document.querySelectorAll(".cost-project:not([open])")];
+      closed.forEach(d => d.open = true);
+    });
+    window.addEventListener("afterprint", () => closed.forEach(d => d.open = false));
+
+    const button = document.getElementById("download-samples");
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const data = JSON.parse(document.getElementById("cost-samples").textContent);
+      const lines = ["repository,revision,scope,entry,path,row,sample,outcome,weight,metric,stat,Rust,CellScript,delta,ratio"];
+      const quote = v => typeof v === "number" ? v : '"' + String(v).replace(/^[\s=+@-]/, "'$&").replaceAll('"','""') + '"';
+      for (const [slug, project] of Object.entries(data.results)) {
+        for (const p of project.panels) {
+          const records = p.samples.slice();
+          if (p.images) records.push({ name: "Build", path: "", exit: null, rust: p.images[0], cellscript: p.images[1] });
+          for (const [index, s] of records.entries()) {
+            const outcome = s.exit == null ? "build" : s.exit === 0 ? "accepted" : "rejected";
+            const group = [slug, project.head, p.kind, p.en, s.path || s.name, index + 1, s.name, outcome, s.weight ?? 1];
+            const measures = [[s.weight ? "weighted total" : "single", s.rust, s.cellscript]];
+            if (s.peaks) measures.push(["peak", ...s.peaks]);
+            for (const [stat, a, b] of measures) {
+              for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+                const peak = /stack|touched/i.test(key);
+                if (peak && s.peaks && stat !== "peak") continue;
+                const l = a[key], r = b[key], both = l != null && r != null;
+                lines.push([...group, key, peak ? "peak" : stat, l ?? "n.m.", r ?? "n.m.",
+                  both ? r - l : "", both && l ? r / l : ""].map(quote).join(","));
+              }
+            }
+          }
+        }
+      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob(["\ufeff", lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+      link.download = "CellScript-0.40-costs.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    });
+  })();
+</script>

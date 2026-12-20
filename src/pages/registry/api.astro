@@ -13,7 +13,6 @@ const readEndpoints = [
   { method: "GET", path: "/v1/artifacts/:namespace/:name/releases/:release/evidence", description: t.registry.api.releaseEvidence, key: "releaseEvidence" },
   { method: "GET", path: "/v1/artifacts/:namespace/:name/releases/:release/commitment", description: t.registry.api.releaseCommitment, key: "releaseCommitment" },
   { method: "GET", path: "/v1/ckb/scripts/:code_hash/interfaces/ls-idl", description: t.registry.api.lsIdlLookup, key: "lsIdlLookup" },
-  { method: "GET", path: "/idl/:code_hash", description: t.registry.api.lsIdlCompatibility, key: "lsIdlCompatibility" },
   { method: "GET", path: "/v1/capabilities/:key_id/check?namespace=:namespace&name=:name", description: t.registry.api.capabilityCheck, key: "capabilityCheck" },
 ];
 const writeEndpoints = [

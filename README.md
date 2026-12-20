@@ -1,37 +1,34 @@
 # CellScript Website
 
-This is the public CellScript website: the landing page, registry browser, learning pages, and in-browser playground shell.
+The Astro site includes the home page, the browser Playground, a bilingual
+manual, the DeFi and Fiber walkthroughs and the package Registry.
+CellScript is in development. Market and payment examples use local test
+data. They never submit trades or request wallet connections.
 
-It is built with Astro and kept deliberately static. The site should be easy to deploy, easy to audit, and useful to someone arriving from GitHub or a search result who wants to understand what CellScript does.
+## Editing the manual
 
-## Product Shape
+The English and Chinese Markdown files in `src/manual/en` and `src/manual/zh`
+use matching filenames. Each guide starts with a title and a short lead.
+Give translated sections the same anchor, for example
+`## Set a limit {#limit}` and `## 设置限价 {#limit}`.
+Add the filename to the relevant group in `src/lib/docs.ts`. The basename
+sets the public URL. The home guide lives at `/docs/`.
+The search index includes both languages and loads when the search field
+receives focus. Use `?lang=zh` or `?lang=en` to share a guide in either language.
 
-The website is the public front door for three related jobs:
+## Market and payment examples
 
-- explain CellScript as a typed-transition language for CKB contracts;
-- let readers inspect package and provenance metadata without cloning the compiler;
-- provide a browser playground that introduces the compiler workflow before someone installs local tools.
-
-The static architecture is intentional. Most pages are generated from committed source, registry, provenance, and activity data, so the deployed site can be reviewed like an artefact. Dynamic chain or GitHub information is fetched into JSON snapshots first, then rendered by Astro, rather than becoming an opaque runtime dependency.
-
-## What The Site Contains
-
-- A first-page overview of CellScript and its CKB contract workflow.
-- A registry browser backed by generated package metadata.
-- A Registry submit flow whose compact chooser includes the complete official
-  CKB wallet directory: detected CCC CKB signers connect in-browser, while
-  other wallets hand off to the same verifiable external-signature contract.
-- A playground page with the current web-facing compiler assets.
-- Learning and documentation entry points.
-- Design and audit notes under `docs/`.
-
-The playground compiles Edition 2027. Every compile API validates the source
-edition before compiling.
+Edit the topic lists in `src/data/defi-chapters.ts` and `src/data/fiber-chapters.ts`.
+The numeric DeFi keys refer to roadmap issues. Each chapter has a matching
+image in `public/stories`. The examples in `src/lib/finance-preview.mjs`
+use integer units. Compare changes with the recorded private-node examples
+in the compiler checkout. The site build checks the guide links, translated
+examples, section IDs, roadmap coverage and Fiber workflow.
 
 ## Compiler And Source Contract
 
-The current playground uses
-`cellscript-source-semantics-2027-0.33-authoring-v14`: explicit entry-source
+The 0.40.0-alpha.1 playground uses
+`cellscript-source-semantics-2027-0.33-authoring-v17`: explicit entry-source
 prefixes, inline named Cell output ports, braced validity, statement semicolons,
 comma-separated lists, `new Type { ... }` values and `function::<Type>(...)`
 calls. Checked private helper labels, record binding `..` and short-circuit
@@ -89,6 +86,11 @@ npm run build
 ```
 
 The build runs registry data generation, Astro type checking, and static site generation. Output is written to `dist/`.
+It creates 96px navigation icons from the original PNGs and precompresses HTML,
+CSS, JavaScript, JSON, SVG and WASM files over 1 KiB. Deploy the full directory
+including the original files and their `.gz` siblings. The site nginx configuration
+uses `gzip_static` and negotiates the representation with `Accept-Encoding`.
+Standalone `astro build` still works with dynamic compression.
 When building the website repository outside the main CellScript checkout, set
 `CELLSCRIPT_REPO_ROOT` to a CellScript checkout so the playground examples and
 docs can be embedded:
@@ -161,7 +163,8 @@ CELLSCRIPT_REGISTRY_ROOT=/path/to/CellScript npm run prepare:registry
 
 ## Updating Live Activity Data
 
-GitHub release and commit activity is stored in:
+The homepage links to the compiler version recorded in the generated examples.
+A separate snapshot of GitHub release and commit activity is stored in:
 
 ```text
 src/data/github-activity.json

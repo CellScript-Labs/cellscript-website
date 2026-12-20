@@ -4,8 +4,8 @@
     "target": "ckb",
     "artifactSizeBytes": 53578,
     "artifactHash": "01bd98eb9203f6df",
-    "sourceHash": "91a74f3f7a073dd8",
-    "compilerVersion": "0.33.0-alpha.2",
+    "sourceHash": "0ba81cd2418dc73c",
+    "compilerVersion": "0.40.0-alpha.1",
     "types": [
       {
         "name": "Token",
@@ -195,8 +195,8 @@
     "target": "ckb",
     "artifactSizeBytes": 366518,
     "artifactHash": "d356ab90f33942e3",
-    "sourceHash": "4d7760390500e650",
-    "compilerVersion": "0.33.0-alpha.2",
+    "sourceHash": "2960399f4f4d4210",
+    "compilerVersion": "0.40.0-alpha.1",
     "types": [
       {
         "name": "Token",
@@ -730,8 +730,8 @@
     "target": "ckb",
     "artifactSizeBytes": 196024,
     "artifactHash": "b9b60c0be51a812e",
-    "sourceHash": "f55e0b9b3046f7d0",
-    "compilerVersion": "0.33.0-alpha.2",
+    "sourceHash": "57287ba6bd905047",
+    "compilerVersion": "0.40.0-alpha.1",
     "types": [
       {
         "name": "Token",
@@ -1040,8 +1040,8 @@
     "target": "ckb",
     "artifactSizeBytes": 139223,
     "artifactHash": "060561846885e889",
-    "sourceHash": "e15b809aad8a4640",
-    "compilerVersion": "0.33.0-alpha.2",
+    "sourceHash": "6509d1ed9d3094c5",
+    "compilerVersion": "0.40.0-alpha.1",
     "types": [
       {
         "name": "Token",

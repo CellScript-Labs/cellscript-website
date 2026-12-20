@@ -1,6 +1,8 @@
 ---
+import { artwork } from "../lib/artwork";
 import "../styles/global.css";
 import "../styles/registry.css";
+import RegistryArt from "../components/RegistryArt.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteIcons from "../components/SiteIcons.astro";
 import SitePreferencesBootstrap from "../components/SitePreferencesBootstrap.astro";
@@ -62,13 +64,12 @@ const headingText = resolveKey(headingKey) ?? title.replace("CellScript Registry
 const descriptionText = resolveKey(descriptionKey) ?? description;
 const eyebrowText = resolveKey(eyebrowKey);
 const titleSuffix = headingKey ? undefined : title.split(": ").slice(1).join(": ") || undefined;
-const headerIcons: Partial<Record<Props["active"], string>> = {
-  search: magnifyingGlassIcon,
-  submit: uploadSimpleIcon,
-  interface: bracketsCurlyIcon,
-  api: terminalWindowIcon,
+const tabIcons: Record<string, string> = {
+  "/registry": magnifyingGlassIcon,
+  "/registry/submit": uploadSimpleIcon,
+  "/registry/LS-IDL": bracketsCurlyIcon,
+  "/registry/api": terminalWindowIcon,
 };
-const headerIcon = headerIcons[active];
 const activeHref =
   active === "submit"
     ? "/registry/submit"
@@ -105,30 +106,31 @@ const activeHref =
   <body class="registry-body">
     <a class="skip-link" href="#registry-main" data-i18n="a11y.skipToContent">{t.a11y.skipToContent}</a>
     <SiteHeader page="registry" />
-    <main id="registry-main" class:list={["registry-app", showHeader && "registry-app-framed"]}>
-      <section class:list={["registry-hero", !showHeader && "registry-hero-no-header", !showTabs && "registry-hero-no-tabs"]} data-registry-hero>
-        <div class:list={["registry-shell-bar", !showHeader && "registry-shell-bar-context-only"]}>
-          {showHeader && <header class:list={["registry-topbar", compactHeader && "registry-topbar-compact"]} transition:name="registry-header" data-registry-section={active} aria-label={t.registry.appLabel} data-i18n-aria-label="registry.appLabel">
-            <div class="registry-topbar-copy">
-              {eyebrowText && <p class="registry-topbar-kicker">
-                {headerIcon && <span class="registry-topbar-kicker-icon" aria-hidden="true" set:html={headerIcon}></span>}
-                <span data-i18n={eyebrowKey}>{eyebrowText}</span>
-              </p>}
-              <h1 data-registry-heading data-registry-heading-key={headingKey}>{headingText}</h1>
-              <p data-registry-description data-registry-description-key={descriptionKey}>{descriptionText}</p>
-            </div>
-            {showSubmitCta && <a class="registry-button primary registry-topbar-cta" href="/registry/submit" data-registry-topbar-cta data-i18n="registry.submitPackage">{t.registry.submitPackage}</a>}
-          </header>}
-          <aside class:list={["registry-environment-bar", "registry-network-card", isTestnetSandbox && "is-testnet"]} transition:persist="registry-environment" aria-label={isTestnetSandbox ? t.registry.sandboxTitle : t.registry.productionTitle}>
-            <p class="registry-network-label" data-i18n="registry.currentNetwork">{t.registry.currentNetwork}</p>
+    <main id="registry-main" style={{ "--package-art": `url(${artwork("registry-art/package.webp")})` }} class:list={["registry-app", showHeader && "registry-app-framed"]}>
+      <section class="registry-hero" data-registry-hero>
+        <div class="registry-shell-bar">
+          {showTabs && <nav class="registry-tabs" transition:persist="registry-tabs" aria-label={t.registry.sectionsLabel} data-i18n-aria-label="registry.sectionsLabel">
+            {registrySections.map((section) => (
+              <a
+                href={section.href}
+                class:list={[section.href === activeHref && "active"]}
+                aria-current={section.href === activeHref ? "page" : undefined}
+              >
+                <span class="registry-tab-icon" aria-hidden="true" set:html={tabIcons[section.href]}></span>
+                <span data-i18n={section.i18nKey}>{section.label}</span>
+              </a>
+            ))}
+          </nav>}
+          <aside class:list={["registry-environment-bar", "registry-network-card", isTestnetSandbox && "is-testnet"]} transition:persist="registry-environment" aria-label={isTestnetSandbox ? t.registry.sandboxTitle : t.registry.productionTitle} data-i18n-aria-label={isTestnetSandbox ? "registry.sandboxTitle" : "registry.productionTitle"}>
+            <p class="registry-network-label sr-only" data-i18n="registry.currentNetwork">{t.registry.currentNetwork}</p>
             <div class="registry-network-heading">
               <span class="registry-environment-identity">
                 <i aria-hidden="true"></i>
+                <span class="registry-network-code">CKB</span>
                 <strong data-i18n={isTestnetSandbox ? "registry.sandboxTitle" : "registry.productionTitle"}>{isTestnetSandbox ? t.registry.sandboxTitle : t.registry.productionTitle}</strong>
               </span>
-              <span class="registry-network-code">CKB</span>
             </div>
-            <p class="registry-network-body" data-i18n={isTestnetSandbox ? "registry.sandboxBody" : "registry.productionBody"}>{isTestnetSandbox ? t.registry.sandboxBody : t.registry.productionBody}</p>
+            <p class:list={["registry-network-body", !isTestnetSandbox && "sr-only"]} data-i18n={isTestnetSandbox ? "registry.sandboxBody" : "registry.productionBody"}>{isTestnetSandbox ? t.registry.sandboxBody : t.registry.productionBody}</p>
             <a class="registry-network-switch" href={registryRuntime.alternateOrigin}>
               <span data-i18n={isTestnetSandbox ? "registry.openProduction" : "registry.openSandbox"}>{isTestnetSandbox ? t.registry.openProduction : t.registry.openSandbox}</span>
               <span aria-hidden="true" set:html={arrowUpRightIcon}></span>
@@ -136,30 +138,23 @@ const activeHref =
           </aside>
         </div>
 
-        {showTabs && <nav class="registry-tabs" transition:persist="registry-tabs" aria-label={t.registry.sectionsLabel} data-i18n-aria-label="registry.sectionsLabel">
-          {registrySections.map((section) => (
-            <a
-              href={section.href}
-              class:list={[section.href === activeHref && "active"]}
-              aria-current={section.href === activeHref ? "page" : undefined}
-            >
-              <span data-i18n={section.i18nKey}>{section.label}</span>
-            </a>
-          ))}
-        </nav>}
+        {showHeader && <header class:list={["registry-topbar", compactHeader && "registry-topbar-compact"]} transition:name="registry-header" data-registry-section={active} aria-label={t.registry.appLabel} data-i18n-aria-label="registry.appLabel">
+          <div class="registry-topbar-title">
+            {eyebrowText && <p class="registry-topbar-kicker">
+              <span data-i18n={eyebrowKey}>{eyebrowText}</span>
+            </p>}
+            <h1 data-registry-heading data-registry-heading-key={headingKey}>{headingText}</h1>
+          </div>
+          <p data-registry-description data-registry-description-key={descriptionKey}>{descriptionText}</p>
+          {showSubmitCta && <a class="registry-button primary registry-topbar-cta" href="/registry/submit" data-registry-topbar-cta data-i18n="registry.submitPackage">{t.registry.submitPackage}</a>}
+          {active !== "package" && active !== "manage" && <RegistryArt section={active} />}
+        </header>}
       </section>
 
       <div class="registry-route" transition:name="registry-route">
         <slot />
       </div>
     </main>
-
-    <!-- Full i18n message table, embedded so the topbar's language
-         toggle can swap every registry string live without a reload. -->
-    <script is:inline define:vars={{ i18n: translations }}>
-      window.__CELLSCRIPT_I18N__ = i18n;
-      window.__CELLSCRIPT_DEFAULT_LOCALE__ = "en";
-    </script>
 
     <script>
       // Registry i18n runtime: mirrors the index/playground layer so the
@@ -262,7 +257,8 @@ const activeHref =
       // React to the topbar's locale-change event (it dispatches after
       // updating <html data-locale>) and after Astro swaps page content.
       if (!(window as any).__cellscriptRegistryLayoutLocaleBound) {
-        window.addEventListener("cellscript:locale-change", reapplyRegistryLocale);
+        window.addEventListener("cellscript:locale-change", syncRegistryShell);
+        document.fonts.ready.then(syncRegistryTabs);
         window.addEventListener("resize", syncRegistryTabs, { passive: true });
         document.addEventListener("astro:after-swap", syncRegistryShell);
         document.addEventListener("astro:page-load", syncRegistryShell);

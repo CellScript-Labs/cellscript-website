@@ -1,0 +1,63 @@
+---
+import "../styles/global.css";
+import "../styles/translation.css";
+import "../styles/translation-matrix.css";
+import { ClientRouter } from "astro:transitions";
+import SiteHeader from "../components/SiteHeader.astro";
+import SitePreferencesBootstrap from "../components/SitePreferencesBootstrap.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteIcons from "../components/SiteIcons.astro";
+import T from "../components/Bilingual.astro";
+import TranslationVoyage from "../components/TranslationVoyage.astro";
+import { defaultLocale, translations } from "../i18n/translations";
+import { date, lead, programmeReportFilename, programmeSponsor, programmeSubject, stats } from "../data/translation/summary";
+import TranslationMatrix from "../components/TranslationMatrix.astro";
+import down from "@phosphor-icons/core/regular/arrow-down.svg?raw";
+import download from "@phosphor-icons/core/regular/download-simple.svg?raw";
+
+const t = translations[defaultLocale];
+const canonical = new URL("/porting/", Astro.site);
+---
+<!doctype html>
+<html lang={defaultLocale} data-theme="light" data-locale={defaultLocale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content={t.translation.description} data-i18n-meta="translation.description" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={t.translation.title} data-i18n-meta="translation.title" />
+    <meta property="og:description" content={t.translation.description} data-i18n-meta="translation.description" />
+    <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <SiteIcons />
+    <title data-i18n-meta="translation.title">{t.translation.title}</title>
+    <SitePreferencesBootstrap />
+    <ClientRouter />
+  </head>
+  <body class="gt-page">
+    <a class="skip-link" href="#top" data-i18n="a11y.skipToContent">{t.a11y.skipToContent}</a>
+    <SiteHeader page="translation" />
+    <main id="top">
+      <section class="gt-hero gt-frame" aria-labelledby="programme">
+        <div class="gt-copy">
+          <p class="gt-eyebrow"><T en="CellScript Research" zh="CellScript 研究" /><time datetime={date}>{date.replaceAll("-",".")}</time></p>
+          <h1 id="programme"><span lang="en">{programmeSponsor}<br />{" "}<em>{programmeSubject}</em></span><span lang="zh">大翻译<em>计划</em></span></h1>
+          <p class="gt-lead"><T {...lead} /></p>
+          <div class="gt-actions">
+            <a class="button primary" href="#contract-matrix"><T en="Compare cycles" zh="对比执行开销" /><i aria-hidden="true" set:html={down}/></a>
+            <a class="button ghost" href="/porting/report/" download={programmeReportFilename}><i aria-hidden="true" set:html={download}/><T en="Download report" zh="下载报告" /></a>
+          </div>
+        </div>
+        <TranslationVoyage />
+      </section>
+      <div class="gt-facts">
+        <dl class="gt-frame">
+          {stats.map(({ count, en, zh }) => <div><dt><T {en} {zh} /></dt><dd>{count.toLocaleString("en-US")}</dd></div>)}
+        </dl>
+      </div>
+      <div id="comparison" class="gt-frame"><TranslationMatrix /></div>
+    </main>
+    <SiteFooter />
+  </body>
+</html>

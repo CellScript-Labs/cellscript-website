@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import {
+  PLAYGROUND_DRAFT_STORAGE_KEY,
+  writePlaygroundSession,
   PLAYGROUND_GUIDE_STORAGE_KEY,
   PLAYGROUND_SESSION_STORAGE_KEY,
   createPlaygroundSessionWriter,
@@ -42,6 +44,12 @@ const packaged = normalisePlaygroundSession({
 assert.equal(packaged.entryPath, "src/main.cell");
 assert.equal(packaged.activePath, "Cell.toml");
 assert.deepEqual(packaged.files[0], manifest);
+
+const draftStore = new MemoryStorage();
+assert.equal(writePlaygroundSession(draftStore, snapshot, {}, PLAYGROUND_DRAFT_STORAGE_KEY), true);
+assert.equal(readPlaygroundSession(draftStore), null);
+assert.deepEqual(readPlaygroundSession(draftStore, {}, PLAYGROUND_DRAFT_STORAGE_KEY).files, snapshot.files);
+assert.equal(writePlaygroundSession(null, snapshot), false);
 
 const storage = new MemoryStorage();
 const states = [];

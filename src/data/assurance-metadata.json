@@ -1,5 +1,5 @@
 {
-  "metadata_schema_version": 81,
+  "metadata_schema_version": 82,
   "module": "cellscript::vesting",
   "target_profile": "ckb",
   "types": [

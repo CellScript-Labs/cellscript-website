@@ -11,6 +11,8 @@
 import provenance from "../data/provenance.json";
 import { combineEffectFacts, formatEffectFacts, type EffectFacts } from "./effect-facts.mjs";
 
+export const releaseTag = `v${provenance.token.compilerVersion}`;
+
 export interface ProvenanceEntry {
   op: string;
   type: string;

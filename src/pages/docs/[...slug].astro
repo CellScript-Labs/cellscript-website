@@ -15,7 +15,7 @@ const pages = getDocsPages();
 const page = getDocsPageBySlug(Astro.props.slug);
 
 if (!page) {
-  return Astro.redirect("/docs/");
+  throw new Error("Unknown manual page " + Astro.props.slug);
 }
 
 const { previous, next } = getDocsNeighbors(page, pages);

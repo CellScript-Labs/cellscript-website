@@ -1,95 +1,43 @@
 ---
+import { artwork } from "../lib/artwork";
 import "../styles/global.css";
+import "../styles/home.css";
+import { ClientRouter } from "astro:transitions";
 import { heroExamples, links, workflowSteps } from "../data/site";
 import { defaultLocale, translations } from "../i18n/translations";
 import { renderLine } from "../lib/highlight";
-import { provenanceForExample, effectsSummary, formatBytes, shortHash } from "../lib/provenance";
+import { provenanceForExample, formatBytes, shortHash, releaseTag } from "../lib/provenance";
 import HeroStatus from "../components/HeroStatus.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteIcons from "../components/SiteIcons.astro";
 import SitePreferencesBootstrap from "../components/SitePreferencesBootstrap.astro";
-import BrandMark from "../components/BrandMark.astro";
-import { ClientRouter } from "astro:transitions";
-import arrowRightIcon from "@phosphor-icons/core/regular/arrow-right.svg?raw";
-import checkIcon from "@phosphor-icons/core/regular/check.svg?raw";
-import clipboardTextIcon from "@phosphor-icons/core/regular/clipboard-text.svg?raw";
-import copyIcon from "@phosphor-icons/core/regular/copy.svg?raw";
-import cpuIcon from "@phosphor-icons/core/regular/cpu.svg?raw";
-import cubeIcon from "@phosphor-icons/core/regular/cube.svg?raw";
-import fileArchiveIcon from "@phosphor-icons/core/regular/file-archive.svg?raw";
-import fileCodeIcon from "@phosphor-icons/core/regular/file-code.svg?raw";
+import SiteFooter from "../components/SiteFooter.astro";
+import CellFlow from "../components/CellFlow.astro";
+import CopyButton from "../components/CopyButton.astro";
+import arrow from "@phosphor-icons/core/regular/arrow-right.svg?raw";
+import arrowUp from "@phosphor-icons/core/regular/arrow-up-right.svg?raw";
+import book from "@phosphor-icons/core/regular/book-open.svg?raw";
+import cube from "@phosphor-icons/core/regular/cube.svg?raw";
+import brackets from "@phosphor-icons/core/regular/brackets-curly.svg?raw";
+import check from "@phosphor-icons/core/regular/check-square.svg?raw";
+import fileCode from "@phosphor-icons/core/regular/file-code.svg?raw";
 
-const locale = defaultLocale;
-const t = translations[locale];
-const heroProvenance = heroExamples.map((example) => ({
-  id: example.id,
-  view: provenanceForExample(example.id),
-}));
-const exampleCardSummaries = t.landing.exampleCardSummaries as Record<string, string>;
-const valueCardImages = [
-  {
-    light: "feature-cards/light-01-state-changes-explicit.png",
-    dark: "feature-cards/dark-01-state-changes-explicit.png",
-    width: 1480,
-    height: 1063,
-  },
-  {
-    light: "feature-cards/light-02-compiler-checks-catch-drift.png",
-    dark: "feature-cards/dark-02-compiler-checks-catch-drift.png",
-    width: 1971,
-    height: 798,
-  },
-  {
-    light: "feature-cards/light-03-build-evidence-inspectable.png",
-    dark: "feature-cards/dark-03-build-evidence-inspectable.png",
-    width: 1968,
-    height: 799,
-  },
-];
-const exampleCardImages = {
-  token: {
-    light: "contract-cards/light-token.webp",
-    dark: "contract-cards/dark-token.webp",
-    width: 1254,
-    height: 1254,
-  },
-  nft: {
-    light: "contract-cards/light-nft.webp",
-    dark: "contract-cards/dark-nft.webp",
-    width: 1254,
-    height: 1254,
-  },
-  amm: {
-    light: "contract-cards/light-amm.webp",
-    dark: "contract-cards/dark-amm.webp",
-    width: 1254,
-    height: 1254,
-  },
-  vesting: {
-    light: "contract-cards/light-vesting.webp",
-    dark: "contract-cards/dark-vesting.webp",
-    width: 1254,
-    height: 1254,
-  },
-} as const;
-const workflowIconComponents = {
-  source: fileCodeIcon,
-  parse: cubeIcon,
-  metadata: clipboardTextIcon,
-  riscv: cpuIcon,
-  elf: fileArchiveIcon,
-} as const;
+const t = translations[defaultLocale];
+const features = [brackets, check, cube];
+const setup = `${links.source}/tree/${releaseTag}#build-this-source-checkout`;
 ---
 
 <!doctype html>
-<html lang={locale} data-theme="light" data-locale={locale}>
+<html lang={defaultLocale} data-theme="light" data-locale={defaultLocale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content={t.meta.description} data-i18n-meta="meta.description" />
     <meta property="og:title" content={t.meta.title} />
-    <meta property="og:description" content={t.meta.ogDescription} data-i18n-meta="meta.ogDescription" data-i18n-meta-attr="content" />
+    <meta property="og:description" content={t.meta.ogDescription} data-i18n-meta="meta.ogDescription" />
+    <link rel="preload" href={artwork("cells.webp")} as="image" />
+    <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
     <SiteIcons />
     <title data-i18n-meta="meta.titleLong">{t.meta.titleLong}</title>
     <SitePreferencesBootstrap />
@@ -98,541 +46,184 @@ const workflowIconComponents = {
   <body class="home-body">
     <a class="skip-link" href="#top" data-i18n="a11y.skipToContent">{t.a11y.skipToContent}</a>
     <SiteHeader page="home" />
-
-    <main id="top" class="page landing-page">
-      <section class="hero landing-hero" aria-labelledby="hero-title">
-        <div class="hero-aurora" aria-hidden="true">
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-        <div class="hero-field" aria-hidden="true">
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-
-        <div class="hero-copy">
-          <div class="hero-brand-lockup">
-            <span class="hero-orbit" aria-hidden="true">
-              <i></i>
-              <i></i>
-              <i></i>
-            </span>
-            <BrandMark />
-          </div>
-          <h1 id="hero-title" data-i18n="hero.headline" aria-label={t.hero.headline}>{t.hero.headline}</h1>
+    <main id="top" class="page">
+      <section class="cover home-frame" aria-labelledby="hero-title">
+        <div class="cover-copy">
+          <HeroStatus />
+          <h1 id="hero-title">
+            <span data-i18n="hero.headline">{t.hero.headline}</span>
+            <span class="headline-ink" data-i18n="hero.highlight">{t.hero.highlight}</span>
+          </h1>
           <p data-i18n="hero.subtitle">{t.hero.subtitle}</p>
-          <div class="hero-actions">
-            <a class="button primary" href={`/playground?example=${heroExamples[0].id}`} data-i18n="hero.playground.cta">{t.hero.playground.cta}</a>
-            <a class="button ghost" href={links.docs} data-i18n="hero.getStarted">{t.hero.getStarted}</a>
-          </div>
-          <HeroStatus compact />
-        </div>
-
-        <div class="code-shell spotlight-card" data-code-tabs>
-          <script is:inline type="application/json" data-hero-provenance set:html={JSON.stringify(
-            Object.fromEntries(
-              heroProvenance
-                .filter(({ view }) => view)
-                .map(({ id, view }) => [id, {
-                  meta: `${view!.types.length} types · ${view!.actions.length} actions · ${effectsSummary(view!)}`,
-                  readout: `artifact: 0x${shortHash(view!.artifactHash)}… · ${formatBytes(view!.artifactSizeBytes)}`,
-                }]),
-            ),
-          )} />
-          <div class="code-head">
-            <span><span class="code-dot"></span><span data-file-label>{heroExamples[0].file}</span></span>
-            <span class="compile-meta" data-compile-meta aria-hidden="true">
-              {(() => {
-                const v = heroProvenance[0].view;
-                return v ? `${v.types.length} types · ${v.actions.length} actions · ${effectsSummary(v)}` : "";
-              })()}
-            </span>
-            <button class="copy-btn code-copy" type="button" data-copy-source data-i18n-aria-label="a11y.copyAria" aria-label={t.a11y.copyAria} aria-live="polite">
-              <span class="copy-icon" aria-hidden="true" set:html={copyIcon}></span>
-              <span class="check-icon" aria-hidden="true" set:html={checkIcon}></span>
-            </button>
-          </div>
-          <div class="tabbar" role="tablist" aria-label={t.hero.examplesLabel} data-i18n-aria-label="hero.examplesLabel">
-            {heroExamples.map((example, index) => (
-              <button type="button" role="tab" aria-selected={index === 0 ? "true" : "false"} aria-controls={`panel-${example.id}`} id={`tab-${example.id}`} data-tab={example.id}>
-                <span data-i18n={`hero.exampleLabels.${example.id}`}>{t.hero.exampleLabels[example.id]}</span>
-              </button>
-            ))}
-          </div>
-          <select class="mobile-tabs" aria-label={t.hero.chooseExample} data-i18n-aria-label="hero.chooseExample" data-mobile-tabs>
-            {heroExamples.map((example) => <option value={example.id} data-i18n={`hero.exampleLabels.${example.id}`}>{t.hero.exampleLabels[example.id]}</option>)}
-          </select>
-          <div class="code-stage">
-            {heroExamples.map((example, index) => (
-              <pre class:list={["code-panel", index === 0 && "active"]} id={`panel-${example.id}`} role="tabpanel" aria-labelledby={`tab-${example.id}`} data-panel={example.id} data-file={example.file} data-command={example.command}>{example.lines.map((line, lineIndex) => (
-                <span class="line"><span class="ln">{lineIndex + 1}</span><span class="src" set:html={renderLine(line)} /></span>
-              ))}</pre>
-            ))}
-          </div>
-          <div class="shell-line"><span class="prompt">$</span><span data-command-label>{heroExamples[0].command}</span></div>
-          <div class="console-footer">
-            <span class="substrate-readout" data-substrate-readout>
-              {(() => {
-                const v = heroProvenance[0].view;
-                return v
-                  ? `artifact: 0x${shortHash(v.artifactHash)}… · ${formatBytes(v.artifactSizeBytes)}`
-                  : "";
-              })()}
-            </span>
-            <a class="playground-link" href={`/playground?example=${heroExamples[0].id}`} data-playground-link>
-              <span data-i18n="hero.playground.editLive">{t.hero.playground.editLive}</span>
-              <span class="playground-link-icon" aria-hidden="true" set:html={arrowRightIcon}></span>
+          <div class="cover-actions">
+            <a class="button primary" href={`/playground?example=${heroExamples[0].id}`}>
+              <span data-i18n="hero.playground.cta">{t.hero.playground.cta}</span>
+              <span class="action-icon" aria-hidden="true" set:html={arrow}></span>
+            </a>
+            <a class="button ghost" href={links.docs}>
+              <span class="action-icon" aria-hidden="true" set:html={book}></span>
+              <span data-i18n="hero.getStarted">{t.hero.getStarted}</span>
             </a>
           </div>
         </div>
+        <div class="cover-figure">
+          <CellFlow />
+        </div>
       </section>
 
-      <section class="section value-section" aria-labelledby="value-props">
-        <div class="section-copy landing-section-copy">
-          <h2 class="section-title" id="value-props" data-i18n="landing.valueTitle">{t.landing.valueTitle}</h2>
-          <p class="lead" data-i18n="landing.valueLead">{t.landing.valueLead}</p>
-        </div>
-        <div class="value-grid">
+      <section class="features" aria-label={t.sections.coreModel} data-i18n-aria-label="sections.coreModel">
+        <div class="home-frame">
           {t.landing.valueProps.map(([title, body], index) => (
-            <article class="value-card" aria-labelledby={`value-card-${index}-title`} aria-describedby={`value-card-${index}-body`}>
-              <picture class="value-card-art" aria-hidden="true">
-                <img
-                  class="value-card-image value-card-image-light"
-                  src={`${import.meta.env.BASE_URL}${valueCardImages[index].light}`}
-                  width={valueCardImages[index].width}
-                  height={valueCardImages[index].height}
-                  alt=""
-                  loading={index === 0 ? "eager" : "lazy"}
-                  decoding="async"
-                />
-                <img
-                  class="value-card-image value-card-image-dark"
-                  src={`${import.meta.env.BASE_URL}${valueCardImages[index].dark}`}
-                  width={index === 0 ? 943 : 803}
-                  height={index === 0 ? 677 : index === 1 ? 325 : 326}
-                  alt=""
-                  loading={index === 0 ? "eager" : "lazy"}
-                  decoding="async"
-                />
-              </picture>
-              <span class="value-index" aria-hidden="true">0{index + 1}</span>
-              <div class="value-card-copy">
-                <h3 id={`value-card-${index}-title`} data-i18n={`landing.valueProps.${index}.0`}>{title}</h3>
-                <p id={`value-card-${index}-body`} data-i18n={`landing.valueProps.${index}.1`}>{body}</p>
-              </div>
+            <article class="value-card-copy">
+              <span class="action-icon" aria-hidden="true" set:html={features[index]}></span>
+              <h2 data-i18n={`landing.valueProps.${index}.0`}>{title}</h2>
+              <p data-i18n={`landing.valueProps.${index}.1`}>{body}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section class="section workflow-section" aria-labelledby="workflow">
-        <div class="section-copy landing-section-copy">
-          <h2 class="section-title" id="workflow" data-i18n="sections.workflow">{t.sections.workflow}</h2>
-          <p class="lead" data-i18n="landing.workflowLead">{t.landing.workflowLead}</p>
-        </div>
-        <div class="workflow-board">
-          <div class="workflow-flow" aria-label={t.workflow.aria} data-i18n-aria-label="workflow.aria">
-            {workflowSteps.map(({ id, icon }, index) => {
-              const stepIcon = workflowIconComponents[icon as keyof typeof workflowIconComponents];
-              return (
-                <>
-                  <article class="workflow-step">
-                    <div class:list={["workflow-icon", `workflow-icon-${icon}`]} aria-hidden="true" set:html={stepIcon}></div>
-                    <h3 data-i18n={`workflow.steps.${id}.0`}>{t.workflow.steps[id][0]}</h3>
-                    {t.workflow.steps[id][1] && <p data-i18n={`workflow.steps.${id}.1`}>{t.workflow.steps[id][1]}</p>}
-                  </article>
-                  {index < workflowSteps.length - 1 && (
-                    <span class="workflow-arrow" aria-hidden="true" set:html={arrowRightIcon}></span>
-                  )}
-                </>
-              );
-            })}
+      <section class="home-frame showcase" aria-labelledby="examples-heading" data-code-tabs>
+        <div class="showcase-intro">
+          <p class="eyebrow" data-i18n="landing.examples">{t.landing.examples}</p>
+          <h2 id="examples-heading" data-i18n="landing.playgroundTitle">{t.landing.playgroundTitle}</h2>
+          <p class="intro-text" data-i18n="landing.playgroundLead">{t.landing.playgroundLead}</p>
+          <div class="example-list" role="tablist" aria-orientation="vertical"
+            aria-label={t.hero.examplesLabel} data-i18n-aria-label="hero.examplesLabel">
+            {heroExamples.map(({ id }, index) => (
+              <button type="button" role="tab" aria-selected={index === 0 ? "true" : "false"}
+                aria-controls={`panel-${id}`} id={`tab-${id}`} tabindex={index === 0 ? 0 : -1}>
+                <span class="landing-example-copy">
+                  <strong data-i18n={`hero.exampleLabels.${id}`}>{t.hero.exampleLabels[id]}</strong>
+                  <span data-i18n={`landing.exampleCardSummaries.${id}`}>{t.landing.exampleCardSummaries[id]}</span>
+                </span>
+                <span class="action-icon" aria-hidden="true" set:html={arrow}></span>
+              </button>
+            ))}
           </div>
-          <aside class="workflow-checks" aria-label={t.workflow.buildAria} data-i18n-aria-label="workflow.buildAria">
-            <h3 data-i18n="workflow.buildForCkb">{t.workflow.buildForCkb}</h3>
-            <ul>
-              {t.workflow.checks.map((check, index) => (
-                <li>
-                  <span class="workflow-check-icon" aria-hidden="true" set:html={checkIcon}></span>
-                  <span data-i18n={`workflow.checks.${index}`}>{check}</span>
-                </li>
-              ))}
-            </ul>
-          </aside>
         </div>
-      </section>
-
-      <section class="section playground-section" aria-labelledby="playground-examples">
-        <div class="section-copy landing-section-copy">
-          <h2 class="section-title" id="playground-examples" data-i18n="landing.playgroundTitle">{t.landing.playgroundTitle}</h2>
-          <p class="lead" data-i18n="landing.playgroundLead">{t.landing.playgroundLead}</p>
-        </div>
-        <div class="landing-example-grid">
-          {heroExamples.map((example) => {
-            const cardImage = exampleCardImages[example.id as keyof typeof exampleCardImages];
-            return (
-              <a class="landing-example-card" href={`/playground?example=${example.id}`}>
-                <picture class="landing-example-art" aria-hidden="true">
-                  <img
-                    class="landing-example-image landing-example-image-light"
-                    src={`${import.meta.env.BASE_URL}${cardImage.light}`}
-                    width={cardImage.width}
-                    height={cardImage.height}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <img
-                    class="landing-example-image landing-example-image-dark"
-                    src={`${import.meta.env.BASE_URL}${cardImage.dark}`}
-                    width={cardImage.width}
-                    height={cardImage.height}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                <div class="landing-example-copy">
-                  <h3 data-i18n={`hero.exampleLabels.${example.id}`}>{t.hero.exampleLabels[example.id]}</h3>
-                  <p data-i18n={`landing.exampleCardSummaries.${example.id}`}>{exampleCardSummaries[example.id]}</p>
-                </div>
+        {heroExamples.map(({ id, file, source, command, preview, start, more }, index) => {
+          const view = provenanceForExample(id);
+          return (
+            <article class="source-preview" id={`panel-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={index !== 0}>
+              <header>
+                <span class="action-icon" aria-hidden="true" set:html={fileCode}></span>
+                <strong>{file}</strong>
+                <CopyButton file text={source} />
+              </header>
+              <pre tabindex="0" aria-label={file}><code>{preview.map((line, lineIndex) => (
+                <span class="line"><span class="ln" aria-hidden="true">{start + lineIndex + 1}</span><span class="src" set:html={renderLine(line)} /></span>
+              ))}{more && <span class="excerpt-end" aria-hidden="true">…</span>}</code></pre>
+              <div class="native-summary">
+                <code>{command}</code>
+                {view && <span>
+                  <span data-i18n="landing.native">{t.landing.native}</span>
+                  {` · 0x${shortHash(view.artifactHash)}… · ${formatBytes(view.artifactSizeBytes)}`}
+                </span>}
+              </div>
+              <a href={`/playground?example=${id}`}>
+                <span data-i18n="hero.playground.editLive">{t.hero.playground.editLive}</span>
+                <span class="action-icon" aria-hidden="true" set:html={arrow}></span>
               </a>
-            );
-          })}
-        </div>
-      </section>
-
-      <section class="section start-section" aria-labelledby="getting-started">
-        <div class="section-copy landing-section-copy">
-          <h2 class="section-title" id="getting-started" data-i18n="sections.gettingStarted">{t.sections.gettingStarted}</h2>
-          <p class="lead" data-i18n="landing.quickstartLead">{t.landing.quickstartLead}</p>
-        </div>
-        <div class="steps">
-          {t.start.steps.map(([label, command], index) => (
-            <article class="step">
-              <span class="step-num">{index + 1}</span>
-              <h3 data-i18n={`start.steps.${index}.0`}>{label}</h3>
-              <p>
-                <code data-i18n={`start.steps.${index}.1`}>{command}</code>
-                <button class="copy-btn" type="button" data-copy-text={command} data-i18n-aria-label="a11y.copyAria" aria-label={t.a11y.copyAria} aria-live="polite">
-                  <span class="copy-icon" aria-hidden="true" set:html={copyIcon}></span>
-                  <span class="check-icon" aria-hidden="true" set:html={checkIcon}></span>
-                </button>
-              </p>
             </article>
-          ))}
-        </div>
-        <div class="start-actions">
-          <a class="button primary" href="/playground" data-i18n="hero.playground.cta">{t.hero.playground.cta}</a>
-          <a class="button" href={links.docs} target="_blank" rel="noopener noreferrer" data-i18n="nav.docs">{t.nav.docs}</a>
+          );
+        })}
+      </section>
+
+      <section class="build-guide" aria-labelledby="getting-started">
+        <div class="home-frame">
+          <div>
+            <p class="eyebrow" data-i18n="landing.build">{t.landing.build}</p>
+            <h2 id="getting-started" data-i18n="sections.gettingStarted">{t.sections.gettingStarted}</h2>
+            <p class="intro-text" data-i18n="landing.quickstartLead">{t.landing.quickstartLead}</p>
+            <a href={setup} target="_blank" rel="noopener noreferrer">
+              <span data-i18n="landing.localLink">{t.landing.localLink}</span>
+              <span class="action-icon" aria-hidden="true" set:html={arrowUp}></span>
+            </a>
+          </div>
+          <ol class="build-commands">
+            {t.start.steps.map(([label, command], index) => (
+              <li>
+                <h3 data-i18n={`start.steps.${index}.0`}>{label}</h3>
+                <div><code>{command}</code><CopyButton text={command} /></div>
+              </li>
+            ))}
+          </ol>
+          <details class="compiler-flow">
+            <summary data-i18n="sections.workflow">{t.sections.workflow}</summary>
+            <ol>{workflowSteps.map(({ id }) => (
+              <li>
+                <strong data-i18n={`workflow.steps.${id}.0`}>{t.workflow.steps[id][0]}</strong>
+                <p data-i18n={`workflow.steps.${id}.1`}>{t.workflow.steps[id][1]}</p>
+              </li>
+            ))}</ol>
+          </details>
         </div>
       </section>
+      <div class="copy-message" role="status"></div>
+      <dialog class="copy-fallback" aria-labelledby="copy-help">
+        <form method="dialog">
+          <label id="copy-help" for="copy-source" data-i18n="landing.copyFailed">{t.landing.copyFailed}</label>
+          <textarea id="copy-source" readonly spellcheck="false"></textarea>
+          <button class="button ghost" data-i18n="navRail.close">{t.navRail.close}</button>
+        </form>
+      </dialog>
     </main>
-
-    <footer class="footer">
-      <div class="footer-inner">
-        <div class="footer-copy">
-          <a class="brand" href="#top"><BrandMark /><span>CellScript</span></a>
-          <p data-i18n="footer.copy">{t.footer.copy}</p>
-        </div>
-        <div class="footer-links">
-          <a href={links.docs} target="_blank" rel="noopener noreferrer" data-i18n="footer.docs">{t.footer.docs}</a>
-          <a href="/playground" data-i18n="nav.playground">{t.nav.playground}</a>
-          <a href="/registry" data-i18n="nav.registryBrowse">{t.nav.registryBrowse}</a>
-          <a href={links.source} target="_blank" rel="noopener noreferrer" data-i18n="footer.source">{t.footer.source}</a>
-          <a href={links.discussion} target="_blank" rel="noopener noreferrer" data-i18n="footer.discussion">{t.footer.discussion}</a>
-        </div>
-      </div>
-    </footer>
-
-    <script is:inline define:vars={{ i18n: translations, initialLocale: locale }}>
-      window.__CELLSCRIPT_I18N__ = i18n;
-      window.__CELLSCRIPT_DEFAULT_LOCALE__ = initialLocale;
-    </script>
-
+    <SiteFooter />
     <script>
-      const i18nMessages = (window as any).__CELLSCRIPT_I18N__;
-      const defaultLocaleName = (window as any).__CELLSCRIPT_DEFAULT_LOCALE__ ?? "en";
-
-      const readLocale = () => document.documentElement.dataset.locale === "zh" ? "zh" : defaultLocaleName;
-      const getMessage = (path: string, locale = readLocale()) => {
-        return path.split(".").reduce((value, segment) => value?.[segment], i18nMessages?.[locale]);
-      };
-
-      const applyLocale = (locale: string) => {
-        const nextLocale = locale === "zh" ? "zh" : "en";
-        document.documentElement.dataset.locale = nextLocale;
-        document.documentElement.lang = nextLocale;
-        document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((element) => {
-          const value = getMessage(element.dataset.i18n ?? "", nextLocale);
-          if (typeof value === "string") element.textContent = value;
-        });
-        document.querySelectorAll<HTMLElement>("[data-i18n-aria-label]").forEach((element) => {
-          const value = getMessage(element.dataset.i18nAriaLabel ?? "", nextLocale);
-          if (typeof value === "string") element.setAttribute("aria-label", value);
-        });
-        document.querySelectorAll<HTMLMetaElement>("[data-i18n-content]").forEach((element) => {
-          const value = getMessage(element.dataset.i18nContent ?? "", nextLocale);
-          if (typeof value === "string") element.setAttribute("content", value);
-        });
-        document.querySelectorAll<HTMLElement>("[data-i18n-meta]").forEach((element) => {
-          const value = getMessage(element.dataset.i18nMeta ?? "", nextLocale);
-          if (typeof value !== "string") return;
-          if (element.tagName === "TITLE") document.title = value;
-          else element.setAttribute(element.dataset.i18nMetaAttr ?? "content", value);
-        });
-        const languageLabel = document.querySelector<HTMLElement>("[data-language-label]");
-        const languageToggle = document.querySelector<HTMLButtonElement>("[data-language-toggle]");
-        if (languageLabel) languageLabel.textContent = getMessage("language.switchTo", nextLocale) ?? "";
-        if (languageToggle) languageToggle.setAttribute("aria-label", getMessage("language.aria", nextLocale) ?? "");
-        try {
-          localStorage.setItem("cellscript-locale", nextLocale);
-        } catch {
-          // Language switching still works even when storage is unavailable.
-        }
-      };
-
-      const root = document.querySelector("[data-code-tabs]");
-      if (root) {
-        (root as HTMLElement).dataset.homeTabsBound = "true";
-        const tabs = Array.from(root.querySelectorAll("[data-tab]"));
-        const panels = Array.from(root.querySelectorAll("[data-panel]"));
-        const mobile = root.querySelector("[data-mobile-tabs]");
-        const fileLabel = root.querySelector("[data-file-label]");
-        const commandLabel = root.querySelector("[data-command-label]");
-        const compileMeta = root.querySelector("[data-compile-meta]");
-        const substrateReadout = root.querySelector("[data-substrate-readout]");
-        const playgroundLink = root.querySelector<HTMLAnchorElement>("[data-playground-link]");
-        let provenanceMap: Record<string, { meta: string; readout: string }> = {};
-        const provenanceScript = root.querySelector<HTMLScriptElement>("[data-hero-provenance]");
-        if (provenanceScript?.textContent) {
-          try { provenanceMap = JSON.parse(provenanceScript.textContent); } catch { /* malformed; leave empty */ }
-        }
-
-        const activate = (id: string) => {
-          tabs.forEach((tab) => {
-            const tabElement = tab as HTMLElement;
-            const active = tabElement.dataset.tab === id;
-            tabElement.setAttribute("aria-selected", String(active));
-            tabElement.tabIndex = active ? 0 : -1;
-          });
-          panels.forEach((panel) => {
-            const panelElement = panel as HTMLElement;
-            const active = panelElement.dataset.panel === id;
-            panelElement.classList.toggle("active", active);
-            if (active && fileLabel && commandLabel && mobile instanceof HTMLSelectElement) {
-              fileLabel.textContent = panelElement.dataset.file ?? "";
-              commandLabel.textContent = panelElement.dataset.command ?? "";
-              mobile.value = id;
-            }
-          });
-          const summary = provenanceMap[id];
-          if (summary) {
-            if (compileMeta) {
-              compileMeta.textContent = summary.meta;
-              compileMeta.removeAttribute("aria-hidden");
-            }
-            if (substrateReadout) substrateReadout.textContent = summary.readout;
-          } else if (compileMeta) {
-            compileMeta.textContent = "";
-            compileMeta.setAttribute("aria-hidden", "true");
-          }
-          if (playgroundLink) {
-            const url = new URL(playgroundLink.href);
-            url.searchParams.set("example", id);
-            playgroundLink.href = url.pathname + url.search;
-          }
-        };
-
-        tabs.forEach((tab, index) => {
-          const tabEl = tab as HTMLButtonElement;
-          tabEl.tabIndex = index === 0 ? 0 : -1;
-          tabEl.addEventListener("click", () => activate(tabEl.dataset.tab ?? ""));
-          tabEl.addEventListener("keydown", (event) => {
-            if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-            event.preventDefault();
-            const direction = event.key === "ArrowRight" ? 1 : -1;
-            const nextIndex = (index + direction + tabs.length) % tabs.length;
-            const nextTab = tabs[nextIndex] as HTMLButtonElement;
-            activate(nextTab?.dataset.tab ?? "");
-            nextTab?.focus();
-          });
-        });
-        if (mobile instanceof HTMLSelectElement) {
-          mobile.addEventListener("change", () => activate(mobile.value));
-        }
-      }
-
-      const spotlightTargets = document.querySelectorAll<HTMLElement>(
-        ".spotlight-card, .value-card, .landing-example-card, .step, .workflow-checks",
-      );
-      spotlightTargets.forEach((target) => {
-        target.dataset.homeSpotlightBound = "true";
-        target.classList.add("spotlight-card");
-        target.addEventListener("pointermove", (event) => {
-          const rect = target.getBoundingClientRect();
-          const x = ((event.clientX - rect.left) / rect.width) * 100;
-          const y = ((event.clientY - rect.top) / rect.height) * 100;
-          target.style.setProperty("--spot-x", `${x}%`);
-          target.style.setProperty("--spot-y", `${y}%`);
-        });
-      });
-
-      applyLocale(readLocale());
-
-      const flashCopied = (btn: HTMLButtonElement) => {
-        btn.classList.add("is-copied");
-        btn.setAttribute("aria-label", getMessage("a11y.copiedAria") ?? "Copied to clipboard");
-        window.setTimeout(() => {
-          btn.classList.remove("is-copied");
-          btn.setAttribute("aria-label", getMessage("a11y.copyAria") ?? "Copy to clipboard");
-        }, 1600);
-      };
-
-      const writeClipboard = async (text: string) => {
-        try {
-          await navigator.clipboard.writeText(text);
-          return true;
-        } catch {
-          return false;
-        }
-      };
-
-      const copyButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".copy-btn"));
-      const heroCodeTabs = document.querySelector("[data-code-tabs]");
-      copyButtons.forEach((btn) => {
-        btn.dataset.homeCopyBound = "true";
-        btn.addEventListener("click", async () => {
-          let text = btn.dataset.copyText ?? "";
-          if (btn.hasAttribute("data-copy-source") && heroCodeTabs) {
-            const activePanel = heroCodeTabs.querySelector<HTMLElement>(".code-panel.active");
-            text = activePanel?.textContent?.replace(/\n/g, "\n").trim() ?? "";
-          }
-          if (!text) return;
-          const ok = await writeClipboard(text);
-          if (ok) flashCopied(btn);
-        });
-      });
-
-      const bindHomeSpotlights = () => {
-        document.querySelectorAll<HTMLElement>(".spotlight-card, .value-card, .landing-example-card, .step, .workflow-checks").forEach((target) => {
-          if (target.dataset.homeSpotlightBound === "true") return;
-          target.dataset.homeSpotlightBound = "true";
-          target.classList.add("spotlight-card");
-          target.addEventListener("pointermove", (event) => {
-            const rect = target.getBoundingClientRect();
-            const x = ((event.clientX - rect.left) / rect.width) * 100;
-            const y = ((event.clientY - rect.top) / rect.height) * 100;
-            target.style.setProperty("--spot-x", `${x}%`);
-            target.style.setProperty("--spot-y", `${y}%`);
-          });
-        });
-      };
-
-      const bindHomeCopyButtons = () => {
-        const nextHeroCodeTabs = document.querySelector("[data-code-tabs]");
-        document.querySelectorAll<HTMLButtonElement>(".copy-btn").forEach((btn) => {
-          if (btn.dataset.homeCopyBound === "true") return;
-          btn.dataset.homeCopyBound = "true";
-          btn.addEventListener("click", async () => {
-            let text = btn.dataset.copyText ?? "";
-            if (btn.hasAttribute("data-copy-source") && nextHeroCodeTabs) {
-              const activePanel = nextHeroCodeTabs.querySelector<HTMLElement>(".code-panel.active");
-              text = activePanel?.textContent?.replace(/\n/g, "\n").trim() ?? "";
-            }
-            if (!text) return;
-            const ok = await writeClipboard(text);
-            if (ok) flashCopied(btn);
-          });
-        });
-      };
-
-      const bindHomeCodeTabs = () => {
-        const nextRoot = document.querySelector<HTMLElement>("[data-code-tabs]");
-        if (!nextRoot || nextRoot.dataset.homeTabsBound === "true") return;
-        nextRoot.dataset.homeTabsBound = "true";
-        const tabs = Array.from(nextRoot.querySelectorAll<HTMLButtonElement>("[data-tab]"));
-        const panels = Array.from(nextRoot.querySelectorAll<HTMLElement>("[data-panel]"));
-        const mobile = nextRoot.querySelector<HTMLSelectElement>("[data-mobile-tabs]");
-        const fileLabel = nextRoot.querySelector<HTMLElement>("[data-file-label]");
-        const commandLabel = nextRoot.querySelector<HTMLElement>("[data-command-label]");
-        const compileMeta = nextRoot.querySelector<HTMLElement>("[data-compile-meta]");
-        const substrateReadout = nextRoot.querySelector<HTMLElement>("[data-substrate-readout]");
-        const playgroundLink = nextRoot.querySelector<HTMLAnchorElement>("[data-playground-link]");
-        let provenanceMap: Record<string, { meta: string; readout: string }> = {};
-        const provenanceScript = nextRoot.querySelector<HTMLScriptElement>("[data-hero-provenance]");
-        if (provenanceScript?.textContent) {
-          try { provenanceMap = JSON.parse(provenanceScript.textContent); } catch { /* malformed; leave empty */ }
-        }
-        const activate = (id: string) => {
-          tabs.forEach((tab) => {
-            const active = tab.dataset.tab === id;
-            tab.setAttribute("aria-selected", String(active));
+      function bindHome() {
+        const root = document.querySelector<HTMLElement>("[data-code-tabs]");
+        if (!root || root.dataset.bound) return;
+        root.dataset.bound = "true";
+        const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        function activate(selected: HTMLButtonElement) {
+          for (const tab of tabs) {
+            const active = tab === selected;
             tab.tabIndex = active ? 0 : -1;
-          });
-          panels.forEach((panel) => {
-            const active = panel.dataset.panel === id;
-            panel.classList.toggle("active", active);
-            if (active && fileLabel && commandLabel && mobile) {
-              fileLabel.textContent = panel.dataset.file ?? "";
-              commandLabel.textContent = panel.dataset.command ?? "";
-              mobile.value = id;
-            }
-          });
-          const summary = provenanceMap[id];
-          if (summary) {
-            if (compileMeta) {
-              compileMeta.textContent = summary.meta;
-              compileMeta.removeAttribute("aria-hidden");
-            }
-            if (substrateReadout) substrateReadout.textContent = summary.readout;
-          } else if (compileMeta) {
-            compileMeta.textContent = "";
-            compileMeta.setAttribute("aria-hidden", "true");
+            tab.setAttribute("aria-selected", String(active));
+            document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !active;
           }
-          if (playgroundLink) {
-            const url = new URL(playgroundLink.href);
-            url.searchParams.set("example", id);
-            playgroundLink.href = url.pathname + url.search;
-          }
-        };
+        }
         tabs.forEach((tab, index) => {
-          tab.tabIndex = index === 0 ? 0 : -1;
-          tab.addEventListener("click", () => activate(tab.dataset.tab ?? ""));
+          tab.addEventListener("click", () => activate(tab));
           tab.addEventListener("keydown", (event) => {
-            if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+            const target = {
+              ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1,
+              Home: 0, End: tabs.length - 1,
+            }[event.key];
+            if (target === undefined) return;
             event.preventDefault();
-            const direction = event.key === "ArrowRight" ? 1 : -1;
-            const nextIndex = (index + direction + tabs.length) % tabs.length;
-            const nextTab = tabs[nextIndex];
-            activate(nextTab?.dataset.tab ?? "");
-            nextTab?.focus();
+            const next = tabs[(target + tabs.length) % tabs.length];
+            activate(next);
+            next.focus();
           });
         });
-        mobile?.addEventListener("change", () => activate(mobile.value));
-      };
 
-      const hydrateHomePage = () => {
-        if (!document.body.classList.contains("home-body")) return;
-        bindHomeSpotlights();
-        bindHomeCopyButtons();
-        bindHomeCodeTabs();
-        applyLocale(readLocale());
-      };
-
-      const reapplyHomeLocale = () => {
-        if (document.body.classList.contains("home-body")) applyLocale(readLocale());
-      };
-
-      if (!(window as any).__cellscriptHomePageLoadBound) {
-        document.addEventListener("astro:page-load", hydrateHomePage);
-        window.addEventListener("cellscript:locale-change", reapplyHomeLocale);
-        (window as any).__cellscriptHomePageLoadBound = true;
+        const status = document.querySelector<HTMLElement>(".copy-message")!;
+        let clearMessage: number;
+        document.querySelectorAll<HTMLButtonElement>("[data-copy-text]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            const locale = document.documentElement.dataset.locale === "zh" ? "zh" : "en";
+            const messages = (window as any).__CELLSCRIPT_I18N__[locale];
+            window.clearTimeout(clearMessage);
+            status.textContent = "";
+            try {
+              await navigator.clipboard.writeText(button.dataset.copyText!);
+              status.textContent = messages.a11y.copied;
+              button.classList.add("is-copied");
+              window.setTimeout(() => button.classList.remove("is-copied"), 1600);
+              clearMessage = window.setTimeout(() => status.textContent = "", 2400);
+            } catch {
+              const dialog = document.querySelector<HTMLDialogElement>(".copy-fallback")!;
+              const source = dialog.querySelector("textarea")!;
+              source.value = button.dataset.copyText!;
+              dialog.showModal();
+              source.select();
+            }
+          });
+        });
       }
+      document.addEventListener("astro:page-load", bindHome);
     </script>
   </body>
 </html>

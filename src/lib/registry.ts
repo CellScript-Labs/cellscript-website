@@ -169,7 +169,6 @@ export interface RegistryLsIdlView {
   hashType?: string;
   network: string;
   lookupUrl?: string;
-  compatibilityUrl?: string;
   fetchCommand?: string;
 }
 
@@ -513,7 +512,6 @@ export function registryPackageDetailView(
       hashType,
       network,
       lookupUrl,
-      compatibilityUrl: codeHash ? `${cleanApiOrigin}/idl/${encodeURIComponent(codeHash)}` : undefined,
       fetchCommand: codeHash
         ? `cellc artifact ls-idl fetch --code-hash ${codeHash} --hash-type ${hashType}${dataHash ? ` --data-hash ${dataHash}` : ""} --network ${network} --output idl.json${apiArg}`
         : undefined,

@@ -3,12 +3,10 @@
  * Playground page — a focused CellScript compiler workbench.
  *
  * Loads the prebuilt WASM compiler bundle and live-compiles the user's
- * source to typed-transition metadata. Three-column layout:
- *   - Left: editable source (textarea + highlight overlay)
- *   - Middle: compile output (Actions / Types / Metadata tabs)
- *   - Right: provenance rail with live diagnostics
+ * source to typed-transition metadata. Source and results stay side by side
+ * on desktop. Open the inspector for a symbol or a diagnostic.
  *
- * The hero pseudo-console links here with ?example=<id> to preload an
+ * The homepage links here with ?example=<id> to preload an
  * example. Users can edit freely; compile runs in a Web Worker 300ms
  * after the last keystroke (debounced).
  *
@@ -17,12 +15,19 @@
  * uses .cell and Cell.toml-backed .zip packages instead of playground JSON.
  */
 import "../styles/global.css";
+import "../styles/playground.css";
+import compilerArtifact from "../data/compiler-artifact.json";
+import { revision } from "../lib/artwork";
 import { playgroundExamples, exampleFullSources, exampleWorkspaces, exampleGroups } from "../data/site";
 import { translations } from "../i18n/translations";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteIcons from "../components/SiteIcons.astro";
 import SitePreferencesBootstrap from "../components/SitePreferencesBootstrap.astro";
 import { ClientRouter } from "astro:transitions";
+import wrapIcon from "@phosphor-icons/core/regular/arrow-elbow-down-left.svg?raw";
+import inspectIcon from "@phosphor-icons/core/regular/sidebar-simple.svg?raw";
+import filterIcon from "@phosphor-icons/core/regular/magnifying-glass.svg?raw";
+import flagIcon from "@phosphor-icons/core/regular/flag.svg?raw";
 import arrowCounterClockwiseIcon from "@phosphor-icons/core/regular/arrow-counter-clockwise.svg?raw";
 import arrowsInSimpleIcon from "@phosphor-icons/core/regular/arrows-in-simple.svg?raw";
 import arrowsOutSimpleIcon from "@phosphor-icons/core/regular/arrows-out-simple.svg?raw";
@@ -45,6 +50,7 @@ import xIcon from "@phosphor-icons/core/regular/x.svg?raw";
 // here only to satisfy Astro's SSR pass; the runtime i18n layer picks
 // up the stored/initial locale on load.
 const t = translations.en;
+const workerUrl = `/playground-worker.js?v=${compilerArtifact.sha256}&worker=${revision("playground-worker.js")}`;
 const initialExample = playgroundExamples[0];
 const initialSource = exampleFullSources[initialExample.id] ?? "";
 const getPlaygroundExampleCopy = (id: string) =>
@@ -88,7 +94,24 @@ if (ungroupedPlaygroundExamples.length > 0) {
     </script>
     <ClientRouter />
   </head>
-  <body class="playground-body">
+  <body class="playground-body" data-compiler-worker={workerUrl}>
+    <script is:inline data-astro-rerun>
+      // Validate the compiler while the editor loads. The editor takes
+      // ownership of the same worker when it starts the first compile.
+      (() => {
+        const page = document.body;
+        const worker = new Worker(page.dataset.compilerWorker, { type: "module" });
+        page.warmWorker = worker;
+        const discard = () => {
+          if (page.warmWorker !== worker) return;
+          worker.terminate();
+          delete page.warmWorker;
+        };
+        worker.addEventListener("error", discard, { once: true });
+        document.addEventListener("astro:before-swap", discard, { once: true });
+        worker.postMessage({ type: "preload" });
+      })();
+    </script>
     <a class="skip-link" href="#playground-editor" data-i18n="playground.skipToEditor">{t.playground.skipToEditor}</a>
     <SiteHeader page="playground" />
     <template data-metadata-copy-template>
@@ -103,35 +126,31 @@ if (ungroupedPlaygroundExamples.length > 0) {
     <div class="pg-stage">
       <section class="pg-studio-frame" data-pg-studio aria-label={t.playground.title}>
         <div class="pg-toolbar">
+          <h1 class="pg-visually-hidden" data-i18n="playground.title">{t.playground.title}</h1>
           <div class="pg-toolbar-context">
-            <h1 class="pg-toolbar-title" data-project-title>{initialExample.file}</h1>
-            <span class="pg-target-chip">CKB</span>
-            <span class="pg-save-state" data-save-status data-state="saved" data-i18n="playground.savedLocally">{t.playground.savedLocally}</span>
-          </div>
-          <div class="pg-toolbar-actions">
             <details class="pg-example-menu" data-example-menu>
-              <summary class="pg-action-btn pg-example-menu-trigger" data-i18n-aria-label="playground.examplesDrawer" aria-label={t.playground.examplesDrawer}>
+              <summary class="pg-action-btn pg-example-menu-trigger" data-i18n-title="playground.examplesDrawer" title={t.playground.examplesDrawer}>
                 <span aria-hidden="true" set:html={bookOpenIcon}></span>
-                <span data-i18n="playground.examplesDrawer">{t.playground.examplesDrawer}</span>
+                <span data-example-title>{getPlaygroundExampleCopy(initialExample.id)?.title ?? initialExample.label}</span>
                 <span class="pg-example-menu-chevron" aria-hidden="true" set:html={caretDownIcon}></span>
               </summary>
               <div class="pg-example-menu-panel">
                 <aside class="pg-example-lesson" data-example-lesson aria-live="polite">
-                  <span data-i18n="playground.lessonLabel">{t.playground.lessonLabel}</span>
-                  <strong data-example-title data-i18n={`playground.examples.${initialExample.id}.title`}>
-                    {getPlaygroundExampleCopy(initialExample.id)?.title ?? initialExample.label}
-                  </strong>
                   <p data-example-summary data-i18n={`playground.examples.${initialExample.id}.summary`}>
                     {getPlaygroundExampleCopy(initialExample.id)?.summary}
                   </p>
                 </aside>
+                <button type="button" class="pg-example-item" data-restore-draft hidden>
+                  <span data-i18n="playground.resumeDraft">{t.playground.resumeDraft}</span>
+                  <code></code>
+                </button>
                 <div class="pg-example-list">
                   {playgroundSelectGroups.map((group) => (
                     <section class="pg-example-group">
                       <h2 data-i18n={`playground.exampleGroups.${group.id}`}>{group.label}</h2>
                       <div class="pg-example-buttons">
                         {group.items.map((ex) => (
-                          <button class="pg-example-item" type="button" data-example-button data-example-id={ex.id} data-i18n-aria-label="playground.loadExample" aria-label={t.playground.loadExample.replace("{name}", getPlaygroundExampleCopy(ex.id)?.title ?? ex.label)}>
+                          <button class="pg-example-item" type="button" data-example-button data-example-id={ex.id} aria-label={t.playground.loadExample.replace("{name}", getPlaygroundExampleCopy(ex.id)?.title ?? ex.label)}>
                             <span data-i18n={`playground.examples.${ex.id}.title`}>{getPlaygroundExampleCopy(ex.id)?.title ?? ex.label}</span>
                           </button>
                         ))}
@@ -141,19 +160,24 @@ if (ungroupedPlaygroundExamples.length > 0) {
                 </div>
               </div>
             </details>
-            <button class="pg-action-btn pg-guide-trigger" type="button" data-guide-open data-i18n-aria-label="playground.openGuide" aria-label={t.playground.openGuide}>
+          </div>
+          <div class="pg-toolbar-actions">
+            <button class="pg-icon-btn pg-guide-trigger" type="button" data-guide-open data-i18n-aria-label="playground.openGuide" data-i18n-title="playground.openGuide" aria-label={t.playground.openGuide} title={t.playground.openGuide}>
               <span aria-hidden="true" set:html={questionIcon}></span>
-              <span data-i18n="playground.guideTrigger">{t.playground.guideTrigger}</span>
             </button>
-            <button class="pg-action-btn pg-compile-btn" type="button" data-compile data-state="idle" aria-busy="false" data-i18n-aria-label="playground.compileAria" aria-label={t.playground.compileAria}>
+            <button class="pg-icon-btn pg-inspector-toggle" type="button" data-inspector-toggle aria-controls="pg-rail" aria-expanded="false" data-i18n-aria-label="playground.provenance" data-i18n-title="playground.provenance" aria-label={t.playground.provenance} title={t.playground.provenance}>
+              <span aria-hidden="true" set:html={inspectIcon}></span>
+            </button>
+            <button class="pg-icon-btn pg-focus-toggle" type="button" data-focus-toggle aria-pressed="false" aria-label={t.playground.focusMode} title={t.playground.focusMode}>
+              <span class="pg-focus-icon pg-focus-icon-enter" aria-hidden="true" set:html={arrowsOutSimpleIcon}></span>
+              <span class="pg-focus-icon pg-focus-icon-exit" aria-hidden="true" set:html={arrowsInSimpleIcon}></span>
+              <span class="pg-visually-hidden" data-focus-label>{t.playground.focusMode}</span>
+            </button>
+            <button class="pg-action-btn pg-compile-btn" type="button" data-compile aria-keyshortcuts="Control+Enter Meta+Enter" data-state="idle" aria-busy="false" data-i18n-title="playground.compileAria" title={t.playground.compileAria}>
               <span class="pg-compile-icon pg-compile-play" aria-hidden="true" set:html={playIcon}></span>
               <span class="pg-compile-icon pg-compile-spinner" aria-hidden="true" set:html={spinnerIcon}></span>
               <span class="pg-compile-label" data-compile-label data-i18n="playground.compile">{t.playground.compile}</span>
-            </button>
-            <button class="pg-action-btn pg-focus-toggle" type="button" data-focus-toggle aria-pressed="false" aria-label={t.playground.focusMode} title={t.playground.focusMode}>
-              <span class="pg-focus-icon pg-focus-icon-enter" aria-hidden="true" set:html={arrowsOutSimpleIcon}></span>
-              <span class="pg-focus-icon pg-focus-icon-exit" aria-hidden="true" set:html={arrowsInSimpleIcon}></span>
-              <span class="pg-focus-label" data-focus-label>{t.playground.focusMode}</span>
+              <kbd aria-hidden="true" data-compile-shortcut="Ctrl ↵"></kbd>
             </button>
           </div>
         </div>
@@ -167,23 +191,15 @@ if (ungroupedPlaygroundExamples.length > 0) {
         <main class="pg-main" data-pg-main data-mobile-view="source">
       <!-- Left: source editor -->
       <section class="pg-col pg-source" id="playground-editor" aria-label={t.playground.source} data-i18n-aria-label="playground.source" tabindex="-1">
-        <div class="pg-col-head pg-source-head">
-          <span data-i18n="playground.source">{t.playground.source}</span>
-          <div class="pg-source-head-actions">
-            <code class="pg-active-file-chip" data-active-file-chip></code>
-            <button class="pg-entry-action" type="button" data-set-entry data-i18n-aria-label="playground.setEntry" data-i18n-title="playground.setEntry" aria-label={t.playground.setEntry} title={t.playground.setEntry}>
-              <span aria-hidden="true" set:html={checkIcon}></span>
-              <span data-set-entry-label data-i18n="playground.setEntry">{t.playground.setEntry}</span>
-            </button>
-          </div>
-        </div>
         <div class="pg-source-body">
           <aside class="pg-workspace" data-workspace aria-label={t.playground.workspace} data-i18n-aria-label="playground.workspace">
-            <div class="pg-workspace-head">
-              <span data-i18n="playground.workspace">{t.playground.workspace}</span>
-              <span data-workspace-count></span>
-            </div>
             <div class="pg-workspace-actions">
+              <button class="pg-icon-btn" type="button" data-set-entry hidden data-i18n-aria-label="playground.setEntry" data-i18n-title="playground.setEntry" aria-label={t.playground.setEntry} title={t.playground.setEntry}>
+                <span aria-hidden="true" set:html={flagIcon}></span>
+              </button>
+              <button class="pg-icon-btn" type="button" data-wrap aria-pressed="true" data-i18n-aria-label="playground.wrap" data-i18n-title="playground.wrap" aria-label={t.playground.wrap} title={t.playground.wrap}>
+                <span aria-hidden="true" set:html={wrapIcon}></span>
+              </button>
               <button class="pg-icon-btn" type="button" data-new-file data-i18n-aria-label="playground.newFile" data-i18n-title="playground.newFile" aria-label={t.playground.newFile} title={t.playground.newFile}>
                 <span aria-hidden="true" set:html={filePlusIcon}></span>
               </button>
@@ -195,10 +211,10 @@ if (ungroupedPlaygroundExamples.length > 0) {
               </button>
               <input data-import-input type="file" accept=".cell,.zip,.json,.toml,text/plain,application/json,application/zip,application/x-zip-compressed" multiple hidden />
             </div>
-            <div class="pg-file-tree" data-file-tree role="listbox" aria-label={t.playground.workspace} data-i18n-aria-label="playground.workspace"></div>
+            <div class="pg-file-tree" data-file-tree role="group" aria-label={t.playground.workspace} data-i18n-aria-label="playground.workspace"></div>
           </aside>
           <div class="pg-editor" data-editor>
-            <div class="pg-gutter" data-gutter></div>
+            <div class="pg-gutter" data-gutter aria-hidden="true"></div>
             <pre class="pg-highlight" aria-hidden="true" data-highlight></pre>
             <div class="pg-diagnostic-layer" aria-hidden="true" data-diagnostic-layer></div>
             <textarea
@@ -221,6 +237,7 @@ if (ungroupedPlaygroundExamples.length > 0) {
         class="pg-resizer"
         role="separator"
         aria-orientation="vertical"
+        aria-valuenow="50"
         aria-label={t.playground.resizeSourceOutput}
         data-i18n-aria-label="playground.resizeSourceOutput"
         tabindex="0"
@@ -229,19 +246,28 @@ if (ungroupedPlaygroundExamples.length > 0) {
 
       <!-- Middle: compile output -->
       <section class="pg-col pg-output" aria-label={t.playground.output} data-i18n-aria-label="playground.output">
-        <div class="pg-col-head pg-tabs" role="tablist">
-          <button class="pg-tab active" role="tab" id="pg-tab-flow" aria-selected="true" aria-controls="pg-panel-flow" data-output-tab="flow" tabindex="0">
-            <span data-i18n="playground.tabFlow">{t.playground.tabFlow}</span>
+        <div class="pg-col-head pg-result-head">
+          <div class="pg-tabs" role="tablist" aria-label={t.playground.output} data-i18n-aria-label="playground.output">
+            <button class="pg-tab active" role="tab" id="pg-tab-flow" aria-selected="true" aria-controls="pg-panel-flow" data-output-tab="flow" tabindex="0">
+              <span data-i18n="playground.tabFlow">{t.playground.tabFlow}</span>
+            </button>
+            <button class="pg-tab" role="tab" id="pg-tab-actions" aria-selected="false" aria-controls="pg-panel-actions" data-output-tab="actions" tabindex="-1">
+              <span data-i18n="playground.tabActions">{t.playground.tabActions}</span>
+            </button>
+            <button class="pg-tab" role="tab" id="pg-tab-types" aria-selected="false" aria-controls="pg-panel-types" data-output-tab="types" tabindex="-1">
+              <span data-i18n="playground.tabTypes">{t.playground.tabTypes}</span>
+            </button>
+            <button class="pg-tab" role="tab" id="pg-tab-metadata" aria-selected="false" aria-controls="pg-panel-metadata" data-output-tab="metadata" tabindex="-1">
+              <span data-i18n="playground.tabMetadata">{t.playground.tabMetadata}</span>
+            </button>
+          </div>
+          <button class="pg-icon-btn" type="button" data-filter-toggle aria-expanded="false" aria-controls="pg-filter" data-i18n-aria-label="playground.findResult" data-i18n-title="playground.findResult" aria-label={t.playground.findResult} title={t.playground.findResult}>
+            <span aria-hidden="true" set:html={filterIcon}></span>
           </button>
-          <button class="pg-tab" role="tab" id="pg-tab-actions" aria-selected="false" aria-controls="pg-panel-actions" data-output-tab="actions" tabindex="-1">
-            <span data-i18n="playground.tabActions">{t.playground.tabActions}</span>
-          </button>
-          <button class="pg-tab" role="tab" id="pg-tab-types" aria-selected="false" aria-controls="pg-panel-types" data-output-tab="types" tabindex="-1">
-            <span data-i18n="playground.tabTypes">{t.playground.tabTypes}</span>
-          </button>
-          <button class="pg-tab" role="tab" id="pg-tab-metadata" aria-selected="false" aria-controls="pg-panel-metadata" data-output-tab="metadata" tabindex="-1">
-            <span data-i18n="playground.tabMetadata">{t.playground.tabMetadata}</span>
-          </button>
+        </div>
+        <div class="pg-filter" id="pg-filter" data-result-filter hidden>
+          <input type="search" aria-label={t.playground.findResult} placeholder={t.playground.findResult} data-i18n-aria-label="playground.findResult" data-i18n-placeholder="playground.findResult" />
+          <span role="status" data-result-count></span>
         </div>
         <div class="pg-output-body">
           <div class="pg-output-stale" data-output-stale role="status" hidden></div>
@@ -254,12 +280,16 @@ if (ungroupedPlaygroundExamples.length > 0) {
             <span data-i18n="playground.loading">{t.playground.loading}</span>
           </div>
         </div>
+        <button class="pg-details-link" type="button" data-details-link hidden>
+          <span data-i18n="playground.details">{t.playground.details}</span><code></code>
+        </button>
       </section>
 
       <div
         class="pg-resizer"
         role="separator"
         aria-orientation="vertical"
+        aria-valuenow="50"
         aria-label={t.playground.resizeOutputProvenance}
         data-i18n-aria-label="playground.resizeOutputProvenance"
         tabindex="0"
@@ -267,19 +297,20 @@ if (ungroupedPlaygroundExamples.length > 0) {
       ></div>
 
       <!-- Right: provenance rail -->
-      <aside class="pg-col pg-rail" aria-label={t.playground.provenance} data-i18n-aria-label="playground.provenance">
+      <aside class="pg-col pg-rail" id="pg-rail" aria-label={t.playground.provenance} data-i18n-aria-label="playground.provenance">
         <div class="pg-col-head">
           <span data-i18n="playground.provenance">{t.playground.provenance}</span>
+          <button class="pg-icon-btn" type="button" data-inspector-close data-i18n-aria-label="playground.closeInspector" data-i18n-title="playground.closeInspector" aria-label={t.playground.closeInspector} title={t.playground.closeInspector}>
+            <span aria-hidden="true" set:html={xIcon}></span>
+          </button>
         </div>
         <div class="pg-rail-body" data-rail-body>
-          <section class="pg-rail-diagnostics" data-rail-diagnostics aria-live="polite">
+          <section class="pg-rail-diagnostics" data-rail-diagnostics hidden aria-live="polite">
             <div class="pg-rail-diagnostics-head">
               <h2 class="pg-rail-group-label" data-i18n="playground.tabDiagnostics">{t.playground.tabDiagnostics}</h2>
               <span class="pg-rail-diagnostic-count" data-error-badge aria-label={t.playground.noErrorsBadge}>0</span>
             </div>
-            <div data-rail-diagnostics-body>
-              <p class="pg-no-errors">{t.playground.noErrors}</p>
-            </div>
+            <div data-rail-diagnostics-body></div>
           </section>
           <div class="pg-rail-section" data-rail-view="loading">
             <span class="pg-loading-dot"></span>
@@ -290,6 +321,7 @@ if (ungroupedPlaygroundExamples.length > 0) {
             </button>
           </div>
           <div class="pg-rail-section" data-rail-view="ready" hidden>
+            <section class="pg-inspector" data-inspector aria-live="polite"></section>
             <dl class="pg-rail-facts">
               <div class="pg-rail-fact">
                 <dt data-i18n="playground.module">{t.playground.module}</dt>
@@ -308,8 +340,8 @@ if (ungroupedPlaygroundExamples.length > 0) {
                 <dd class="substrate-value" data-rail-mode></dd>
               </div>
             </dl>
-            <section class="pg-browser-boundary" role="note" aria-labelledby="pg-browser-boundary-title">
-              <strong id="pg-browser-boundary-title" data-i18n="playground.browserBoundaryTitle">{t.playground.browserBoundaryTitle}</strong>
+            <details class="pg-browser-boundary">
+              <summary data-i18n="playground.browserBoundaryTitle">{t.playground.browserBoundaryTitle}</summary>
               <ul>
                 <li data-i18n="playground.browserBoundaryMetadata">{t.playground.browserBoundaryMetadata}</li>
                 <li data-i18n="playground.browserBoundaryElf">{t.playground.browserBoundaryElf}</li>
@@ -317,8 +349,7 @@ if (ungroupedPlaygroundExamples.length > 0) {
                 <li data-i18n="playground.browserBoundaryEquivalence">{t.playground.browserBoundaryEquivalence}</li>
                 <li data-i18n="playground.browserBoundaryLanguage">{t.playground.browserBoundaryLanguage}</li>
               </ul>
-            </section>
-            <section class="pg-inspector" data-inspector aria-live="polite"></section>
+            </details>
           </div>
         </div>
       </aside>
@@ -341,6 +372,8 @@ if (ungroupedPlaygroundExamples.length > 0) {
 
         <footer class="pg-statusbar">
           <span class="pg-status" data-status role="status" aria-live="polite">{t.playground.loading}</span>
+          <button type="button" data-show-issues hidden data-i18n="playground.tabDiagnostics">{t.playground.tabDiagnostics}</button>
+          <span class="pg-save-state" data-save-status data-state="saved" data-i18n="playground.savedLocally">{t.playground.savedLocally}</span>
           <span class="pg-version" data-version></span>
         </footer>
       </section>
@@ -351,23 +384,26 @@ if (ungroupedPlaygroundExamples.length > 0) {
 
     <script>
       import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-      import { renderSource } from "../lib/highlight";
+      import { createEditorLines } from "../lib/playground-editor";
       import { createPlaygroundFocusController } from "../lib/playground-focus.mjs";
       import {
         createPlaygroundSessionWriter,
         readPlaygroundGuideComplete,
         readPlaygroundSession,
+        writePlaygroundSession,
+        PLAYGROUND_DRAFT_STORAGE_KEY,
         writePlaygroundGuideComplete,
       } from "../lib/playground-session.mjs";
       import {
         deriveCellFlow,
+        displayPlaygroundTypes,
         derivePlaygroundInspector,
         findPlaygroundSymbolLine,
       } from "../lib/playground-presentation.mjs";
-      import { actionEffectFacts, formatEffectFacts } from "../lib/effect-facts.mjs";
-      import compilerArtifact from "../data/compiler-artifact.json";
+      import { actionsMarkup, flowMarkup, inspectorMarkup, typesMarkup } from "../lib/playground-output";
 
-      (window as any).__cellscriptInitPlayground = () => {
+      const initPlayground = () => {
+      if (!document.body.dataset.compilerWorker) return;
       type CompileDiagnosticPosition = {
         line: number;
         column: number;
@@ -426,16 +462,14 @@ if (ungroupedPlaygroundExamples.length > 0) {
       };
 
       const manifestPath = "Cell.toml";
-      const compilerAssetVersion = compilerArtifact.sha256;
-      const workerUrl = new URL(`/playground-worker.js?v=${compilerAssetVersion}`, window.location.href);
+      const page = document.body as HTMLElement & { warmWorker?: Worker };
       const previousPlaygroundAbort = (window as any).__cellscriptPlaygroundAbort as AbortController | undefined;
-      previousPlaygroundAbort?.abort();
+      if (previousPlaygroundAbort && !previousPlaygroundAbort.signal.aborted) return;
       const playgroundAbort = new AbortController();
       (window as any).__cellscriptPlaygroundAbort = playgroundAbort;
       const { signal } = playgroundAbort;
       let compileWorker: Worker | null = null;
       let compileRequestId = 0;
-      let latestAppliedRequestId = 0;
       let languageRequestId = 0;
       const languageIntents = new Map<number, LanguageIntent>();
       const latestLanguageRequestByIntent: Record<LanguageIntent, number> = {
@@ -488,10 +522,7 @@ if (ungroupedPlaygroundExamples.length > 0) {
       const exampleButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-example-button]"));
       const fileTree = document.querySelector<HTMLElement>("[data-file-tree]");
       const deleteFileIconTemplate = document.querySelector<HTMLTemplateElement>("[data-file-delete-icon]");
-      const workspaceCount = document.querySelector<HTMLElement>("[data-workspace-count]");
-      const activeFileChip = document.querySelector<HTMLElement>("[data-active-file-chip]");
       const setEntryBtn = document.querySelector<HTMLButtonElement>("[data-set-entry]");
-      const setEntryLabel = document.querySelector<HTMLElement>("[data-set-entry-label]");
       const newFileBtn = document.querySelector<HTMLButtonElement>("[data-new-file]");
       const importWorkspaceBtn = document.querySelector<HTMLButtonElement>("[data-import-workspace]");
       const exportWorkspaceBtn = document.querySelector<HTMLButtonElement>("[data-export-workspace]");
@@ -499,8 +530,11 @@ if (ungroupedPlaygroundExamples.length > 0) {
       const pgMain = document.querySelector<HTMLElement>("[data-pg-main]");
       const mobileViewBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-mobile-view-btn]"));
       const compileBtn = document.querySelector<HTMLButtonElement>("[data-compile]");
+      if (/Mac|iPhone|iPad/.test(navigator.userAgent)) {
+        const shortcut = document.querySelector("[data-compile-shortcut]");
+        if (shortcut) shortcut.setAttribute("data-compile-shortcut", "⌘ ↵");
+      }
       const compileLabel = document.querySelector<HTMLElement>("[data-compile-label]");
-      const projectTitle = document.querySelector<HTMLElement>("[data-project-title]");
       const saveStatus = document.querySelector<HTMLElement>("[data-save-status]");
       const outputStale = document.querySelector<HTMLElement>("[data-output-stale]");
       const focusToggle = document.querySelector<HTMLButtonElement>("[data-focus-toggle]");
@@ -512,12 +546,18 @@ if (ungroupedPlaygroundExamples.length > 0) {
       const railModule = railBody?.querySelector<HTMLElement>("[data-rail-module]");
       const railTarget = railBody?.querySelector<HTMLElement>("[data-rail-target]");
       const railSize = railBody?.querySelector<HTMLElement>("[data-rail-size]");
-      const railSizeLabel = railBody?.querySelector<HTMLElement>("[data-rail-size-label]");
       const railModeFact = railBody?.querySelector<HTMLElement>("[data-rail-mode-fact]");
       const railMode = railBody?.querySelector<HTMLElement>("[data-rail-mode]");
       const inspector = railBody?.querySelector<HTMLElement>("[data-inspector]");
       const workerRetry = railBody?.querySelector<HTMLButtonElement>("[data-worker-retry]");
       const railDiagnosticsBody = railBody?.querySelector<HTMLElement>("[data-rail-diagnostics-body]");
+      const issueLink = document.querySelector<HTMLButtonElement>("[data-show-issues]")!;
+      issueLink.addEventListener("click", () => {
+        if (window.innerWidth >= 820) setInspectorOpen(true);
+        else selectMobileView("rail");
+        if (railBody) railBody.scrollTop = 0;
+        railDiagnosticsBody?.querySelector("button")?.focus();
+      }, { signal });
       const errorBadge = document.querySelector<HTMLElement>("[data-error-badge]");
       const guide = document.querySelector<HTMLElement>("[data-guide]");
       const guideOpen = document.querySelector<HTMLButtonElement>("[data-guide-open]");
@@ -535,6 +575,7 @@ if (ungroupedPlaygroundExamples.length > 0) {
       let entryPath = "";
       let sessionHydrated = false;
       let lastSuccessfulData: any = null;
+      let visibleTypes: ReturnType<typeof displayPlaygroundTypes> = [];
       let inspectorSelection: { kind: "action" | "type"; name: string } | null = null;
       let guideStep = 0;
 
@@ -545,6 +586,7 @@ if (ungroupedPlaygroundExamples.length > 0) {
         ]),
       );
       const outputTabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-output-tab]"));
+      const currentOutputTab = () => outputTabs.find(tab => tab.classList.contains("active"))?.dataset.outputTab ?? "flow";
       let compileTimer: number | undefined;
       let currentDiagnostics: CompileDiagnostic[] = [];
       let highlightFrame: number | undefined;
@@ -562,9 +604,18 @@ if (ungroupedPlaygroundExamples.length > 0) {
         activePath,
         entryPath,
         exampleId: currentExampleId,
-        outputTab: outputTabs.find((tab) => tab.classList.contains("active"))?.dataset.outputTab ?? "flow",
+        outputTab: currentOutputTab(),
         mobileView: pgMain?.dataset.mobileView ?? "source",
       });
+      // Preserve one local working copy while browsing the examples.
+      const resumeDraft = document.querySelector<HTMLButtonElement>("[data-restore-draft]")!;
+      const storedSession = readPlaygroundSession(window.localStorage, sessionLimits);
+      let draft = readPlaygroundSession(window.localStorage, sessionLimits, PLAYGROUND_DRAFT_STORAGE_KEY);
+      const retainDraft = (state: ReturnType<typeof sessionSnapshot>) => {
+        if (state.exampleId) return;
+        draft = { ...state, updatedAt: Date.now() };
+        writePlaygroundSession(window.localStorage, draft, sessionLimits, PLAYGROUND_DRAFT_STORAGE_KEY);
+      };
       const sessionWriter = createPlaygroundSessionWriter({
         storage: window.localStorage,
         limits: sessionLimits,
@@ -598,8 +649,10 @@ if (ungroupedPlaygroundExamples.length > 0) {
           })
         : null;
       const columnResizers = Array.from(document.querySelectorAll<HTMLElement>("[data-column-resizer]"));
-      const panelColumnStorageKey = "cellscript-playground-columns";
-      const columnMinimums = { source: 420, output: 250, rail: 210 };
+      const inspectorToggle = document.querySelector<HTMLButtonElement>("[data-inspector-toggle]")!;
+      const inspecting = () => !!pgMain?.hasAttribute("data-inspecting");
+      const panelColumnStorageKey = () => inspecting() ? "cellscript-playground-columns" : "cellscript-playground-split";
+      const columnMinimums = { source: 270, output: 268, rail: 190 };
 
       const readPanelWidths = () => {
         const source = document.querySelector<HTMLElement>(".pg-source");
@@ -623,25 +676,18 @@ if (ungroupedPlaygroundExamples.length > 0) {
       const fitPanelWidths = (widths: { source: number; output: number; rail: number }) => {
         const available = availablePanelWidth();
         if (!available) return widths;
-        const minimumTotal = columnMinimums.source + columnMinimums.output + columnMinimums.rail;
-        if (available <= minimumTotal) {
-          return {
-            source: Math.max(columnMinimums.source, available * 0.32),
-            output: Math.max(columnMinimums.output, available * 0.42),
-            rail: Math.max(columnMinimums.rail, available * 0.26),
-          };
-        }
+        const railMin = inspecting() ? columnMinimums.rail : 0;
         const total = Math.max(1, widths.source + widths.output + widths.rail);
         let source = Math.max(columnMinimums.source, widths.source * available / total);
         let output = Math.max(columnMinimums.output, widths.output * available / total);
-        let rail = Math.max(columnMinimums.rail, widths.rail * available / total);
+        let rail = inspecting() ? Math.max(railMin, widths.rail * available / total) : 0;
         const fittedTotal = source + output + rail;
         if (fittedTotal > available) {
           const overflow = fittedTotal - available;
-          const flexible = Math.max(1, (source - columnMinimums.source) + (output - columnMinimums.output) + (rail - columnMinimums.rail));
+          const flexible = Math.max(1, (source - columnMinimums.source) + (output - columnMinimums.output) + (rail - railMin));
           source -= overflow * Math.max(0, source - columnMinimums.source) / flexible;
           output -= overflow * Math.max(0, output - columnMinimums.output) / flexible;
-          rail -= overflow * Math.max(0, rail - columnMinimums.rail) / flexible;
+          rail -= overflow * Math.max(0, rail - railMin) / flexible;
         }
         return { source, output, rail };
       };
@@ -649,12 +695,16 @@ if (ungroupedPlaygroundExamples.length > 0) {
       const applyPanelWidths = (widths: { source: number; output: number; rail: number }, persist = true) => {
         if (!pgMain || window.innerWidth < 820) return;
         const fitted = fitPanelWidths(widths);
-        pgMain.style.setProperty("--pg-source-col", `${Math.round(fitted.source)}px`);
-        pgMain.style.setProperty("--pg-output-col", `${Math.round(fitted.output)}px`);
-        pgMain.style.setProperty("--pg-rail-col", `${Math.round(fitted.rail)}px`);
+        pgMain.style.setProperty("--pg-source-col", fitted.source + "fr");
+        pgMain.style.setProperty("--pg-output-col", fitted.output + "fr");
+        pgMain.style.setProperty("--pg-rail-col", fitted.rail + "fr");
+        columnResizers.forEach((handle) => {
+          const left = handle.dataset.columnResizer === "source-output" ? fitted.source : fitted.source + fitted.output;
+          handle.setAttribute("aria-valuenow", String(Math.round(100 * left / Math.max(1, availablePanelWidth()))));
+        });
         if (persist) {
           try {
-            localStorage.setItem(panelColumnStorageKey, JSON.stringify(fitted));
+            localStorage.setItem(panelColumnStorageKey(), JSON.stringify(fitted));
           } catch {
             // Resizing still works when storage is unavailable.
           }
@@ -664,19 +714,40 @@ if (ungroupedPlaygroundExamples.length > 0) {
       const restorePanelWidths = () => {
         if (!pgMain || window.innerWidth < 820) return;
         try {
-          const stored = JSON.parse(localStorage.getItem(panelColumnStorageKey) ?? "null");
+          const stored = JSON.parse(localStorage.getItem(panelColumnStorageKey()) ?? "null");
           if (
             stored &&
             Number.isFinite(stored.source) &&
             Number.isFinite(stored.output) &&
-            Number.isFinite(stored.rail)
+            Number.isFinite(stored.rail) && stored.source > 0 && stored.output > 0 &&
+            (inspecting() ? stored.rail > 0 : stored.rail === 0)
           ) {
-            applyPanelWidths(stored, false);
+            return applyPanelWidths(stored, false);
           }
         } catch {
           // Ignore malformed persisted layout.
         }
+        applyPanelWidths(inspecting()
+          ? { source: 41, output: 37, rail: 22 }
+          : { source: 52, output: 48, rail: 0 }, false);
       };
+
+      const setInspectorOpen = (open: boolean) => {
+        if (!pgMain || inspecting() === open) return;
+        pgMain.toggleAttribute("data-inspecting", open);
+        inspectorToggle.setAttribute("aria-expanded", String(open));
+        restorePanelWidths();
+        if (!open && inspectorSelection) {
+          inspectorSelection = null;
+          syncSelection();
+          renderInspector();
+        }
+      };
+      inspectorToggle.addEventListener("click", () => setInspectorOpen(!inspecting()), { signal });
+      document.querySelector("[data-inspector-close]")?.addEventListener("click", () => {
+        setInspectorOpen(false);
+        inspectorToggle.focus({ preventScroll: true });
+      }, { signal });
 
       const resizePanelPair = (
         kind: string,
@@ -701,10 +772,7 @@ if (ungroupedPlaygroundExamples.length > 0) {
 
       restorePanelWidths();
       if (typeof ResizeObserver !== "undefined" && pgMain) {
-        const observer = new ResizeObserver(() => {
-          const widths = readPanelWidths();
-          if (widths && window.innerWidth >= 820) applyPanelWidths(widths, false);
-        });
+        const observer = new ResizeObserver(restorePanelWidths);
         observer.observe(pgMain);
         signal.addEventListener("abort", () => observer.disconnect(), { once: true });
       }
@@ -723,11 +791,13 @@ if (ungroupedPlaygroundExamples.length > 0) {
 
           const onPointerMove = (moveEvent: PointerEvent) => {
             moveEvent.preventDefault();
-            applyPanelWidths(resizePanelPair(kind, moveEvent.clientX - startX, start));
+            applyPanelWidths(resizePanelPair(kind, moveEvent.clientX - startX, start), false);
           };
           const onPointerUp = (upEvent: PointerEvent) => {
             resizer.releasePointerCapture(upEvent.pointerId);
             delete pgMain.dataset.resizing;
+            const finalWidths = readPanelWidths();
+            if (finalWidths) applyPanelWidths(finalWidths);
             resizer.removeEventListener("pointermove", onPointerMove);
             resizer.removeEventListener("pointerup", onPointerUp);
             resizer.removeEventListener("pointercancel", onPointerUp);
@@ -752,6 +822,16 @@ if (ungroupedPlaygroundExamples.length > 0) {
 
       const updateExampleLesson = (id: string | null) => {
         currentExampleId = id && exampleIds.has(id) ? id : null;
+        resumeDraft.hidden = !draft || !currentExampleId;
+        if (draft) resumeDraft.querySelector("code")!.textContent = draft.entryPath;
+        // Once edited, refreshing an example URL should restore the working copy.
+        if (!currentExampleId && location.search) {
+          const url = new URL(location.href);
+          if (url.searchParams.has("example")) {
+            url.searchParams.delete("example");
+            history.replaceState(history.state, "", url);
+          }
+        }
         const titleKey = currentExampleId
           ? `playground.examples.${currentExampleId}.title`
           : "playground.customExampleTitle";
@@ -760,7 +840,8 @@ if (ungroupedPlaygroundExamples.length > 0) {
           : "playground.customExampleSummary";
         if (exampleTitle) {
           exampleTitle.dataset.i18n = titleKey;
-          exampleTitle.textContent = getMessage(titleKey, readLocale()) ?? "";
+          const title = getMessage(titleKey, readLocale()) ?? "";
+          exampleTitle.textContent = title;
         }
         if (exampleSummary) {
           exampleSummary.dataset.i18n = summaryKey;
@@ -820,13 +901,65 @@ if (ungroupedPlaygroundExamples.length > 0) {
         return textMeasureContext.measureText("M").width || Number.parseFloat(style.fontSize) * 0.6 || 8;
       };
 
+      const wrapButton = document.querySelector<HTMLButtonElement>("[data-wrap]");
+      const editorLines = highlight && gutter ? createEditorLines(highlight, gutter) : null;
+      const lineScrollTop = (line: number, height: number) => {
+        const row = highlight?.children.item(line - 1) as HTMLElement | null;
+        return Math.max(0, row?.offsetTop ? row.offsetTop - 2 * height : (line - 3) * height);
+      };
+      const editorPosition = (line: number, offset: number) => {
+        const row = highlight?.children.item(line - 1);
+        if (!highlight || !row || !highlight.clientWidth) return;
+        const origin = highlight.getBoundingClientRect();
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+        let node = walker.nextNode();
+        while (node) {
+          const length = node.textContent?.length ?? 0;
+          if (offset < length || (offset === length && !node.nextSibling)) {
+            const range = new Range();
+            range.setStart(node, offset);
+            range.collapse(true);
+            const rect = range.getBoundingClientRect();
+            if (rect.height) return { x: rect.left - origin.left, y: rect.top - origin.top };
+          }
+          offset -= length;
+          node = walker.nextNode();
+        }
+        const rect = row.getBoundingClientRect();
+        return { x: rect.left - origin.left, y: rect.top - origin.top };
+      };
+      const setWrap = (enabled: boolean) => {
+        editorLines?.invalidate();
+        wrapButton?.setAttribute("aria-pressed", String(enabled));
+        editor?.toggleAttribute("data-wrap-lines", enabled);
+      };
+      try { setWrap(localStorage.getItem("cellscript-wrap") !== "off"); }
+      catch { setWrap(true); }
+      wrapButton?.addEventListener("click", () => {
+        const enabled = wrapButton.getAttribute("aria-pressed") !== "true";
+        setWrap(enabled);
+        try { localStorage.setItem("cellscript-wrap", enabled ? "on" : "off"); }
+        catch { /* This tab still supports switching. */ }
+        scheduleHighlight();
+      }, { signal });
+      if (editor && typeof ResizeObserver !== "undefined") {
+        const observer = new ResizeObserver(() => scheduleHighlight());
+        observer.observe(editor);
+        signal.addEventListener("abort", () => observer.disconnect(), { once: true });
+      }
+      document.fonts.ready.then(() => {
+        if (signal.aborted) return;
+        editorLines?.invalidate();
+        scheduleHighlight();
+      });
+
       const renderDiagnosticLayer = () => {
         if (!diagnosticLayer || !textarea) return;
         const diagnostics = currentDiagnostics
           .filter(diagnosticBelongsToActiveFile)
           .filter((diagnostic) => !!diagnostic.range);
         if (!diagnostics.length) {
-          diagnosticLayer.innerHTML = "";
+          if (diagnosticLayer.firstChild) diagnosticLayer.replaceChildren();
           return;
         }
         const style = getComputedStyle(textarea);
@@ -844,8 +977,9 @@ if (ungroupedPlaygroundExamples.length > 0) {
           const endColumn = range.end.line === range.start.line
             ? Math.max(startColumn + 1, range.end.column || fallbackEndColumn)
             : fallbackEndColumn;
-          const left = paddingLeft + (startColumn - 1) * charWidth - textarea.scrollLeft;
-          const top = paddingTop + (line - 1) * lineHeight + Math.max(0, lineHeight - 5) - textarea.scrollTop;
+          const position = editorPosition(line, startColumn - 1);
+          const left = position?.x ?? paddingLeft + (startColumn - 1) * charWidth - textarea.scrollLeft;
+          const top = (position?.y ?? paddingTop + (line - 1) * lineHeight - textarea.scrollTop) + lineHeight - 5;
           const width = Math.max(charWidth * 2, (endColumn - startColumn) * charWidth);
           const severity = isBlockingDiagnostic(diagnostic) ? "error" : "warning";
           return `<span class="pg-squiggle pg-squiggle-${severity}" style="left:${left.toFixed(2)}px;top:${top.toFixed(2)}px;width:${width.toFixed(2)}px"></span>`;
@@ -857,43 +991,37 @@ if (ungroupedPlaygroundExamples.length > 0) {
         const offset = lineStartOffset(textarea.value, lineNumber);
         textarea.focus();
         textarea.setSelectionRange(offset, offset);
+        textarea.scrollTop = lineScrollTop(lineNumber, Number.parseFloat(getComputedStyle(textarea).lineHeight));
         scheduleHighlight();
         syncScroll();
       };
 
+      let markedDiagnostics: CompileDiagnostic[] | undefined;
+      let markedPath = "";
+      let markedLines = 0;
       const updateHighlight = () => {
         if (!textarea) return;
         const source = textarea.value;
-        // Pad so the last line's highlight extends to the textarea height.
-        if (highlight) {
-          highlight.innerHTML =
-            (activePath === manifestPath || source.length > LARGE_SOURCE_HIGHLIGHT_LIMIT
-              ? escapeHtml(source) : renderSource(source)) + "\n";
-        }
-        if (gutter) {
-          const lineCount = source.split("\n").length;
-          const activeLine = currentLineNumber();
-          const diagnosticLines = new Map<number, "error" | "warning">();
-          currentDiagnostics.filter(diagnosticBelongsToActiveFile).forEach((diagnostic) => {
+        editorLines?.update(source, activePath === manifestPath || source.length > LARGE_SOURCE_HIGHLIGHT_LIMIT,
+          readLocale(), (n) => fmt(pg("lineAria"), { n: String(n) }));
+        editorLines?.select(currentLineNumber());
+        if (gutter && (markedDiagnostics !== currentDiagnostics || markedPath !== activePath || markedLines !== gutter.childElementCount)) {
+          markedDiagnostics = currentDiagnostics;
+          markedPath = activePath;
+          markedLines = gutter.childElementCount;
+          gutter.querySelectorAll(".has-diagnostic, .has-warning")
+            .forEach(row => row.classList.remove("has-diagnostic", "has-warning"));
+          for (const diagnostic of currentDiagnostics) {
             const line = diagnostic.range?.start.line;
-            if (typeof line !== "number" || line <= 0) return;
-            const previous = diagnosticLines.get(line);
-            if (previous === "error") return;
-            diagnosticLines.set(line, isBlockingDiagnostic(diagnostic) ? "error" : "warning");
-          });
-          let nums = "";
-          for (let i = 1; i <= lineCount; i++) {
-            const classes = [
-              diagnosticLines.get(i) === "error" ? "has-diagnostic" : "",
-              diagnosticLines.get(i) === "warning" ? "has-warning" : "",
-              i === activeLine ? "current-line" : "",
-            ].filter(Boolean).join(" ");
-            const label = escapeHtml(fmt(pg("lineAria"), { n: String(i) }) || `${pg("line")} ${i}`);
-            nums += `<span${classes ? ` class="${classes}"` : ""} data-gutter-line="${i}" title="${label}">${i}</span>`;
+            if (!line || !diagnosticBelongsToActiveFile(diagnostic)) continue;
+            const row = gutter.children[line - 1];
+            if (!row || row.classList.contains("has-diagnostic")) continue;
+            if (isBlockingDiagnostic(diagnostic)) {
+              row.classList.remove("has-warning");
+              row.classList.add("has-diagnostic");
+            } else row.classList.add("has-warning");
           }
-          if (gutter.innerHTML !== nums) gutter.innerHTML = nums;
         }
-        renderDiagnosticLayer();
       };
 
       const scheduleHighlight = () => {
@@ -986,43 +1114,31 @@ if (ungroupedPlaygroundExamples.length > 0) {
       };
 
       const updateWorkspaceChrome = () => {
-        if (workspaceCount) {
-          workspaceCount.textContent = fmt(pg("workspaceCount"), {
-            files: String(workspaceFiles.length),
-            size: formatBytes(totalWorkspaceBytes()),
-          });
-        }
-        if (activeFileChip) {
-          activeFileChip.textContent = activePath || "";
-          activeFileChip.title = activePath ? fmt(pg("activeFile"), { file: activePath }) : "";
-        }
-        if (projectTitle) {
-          projectTitle.textContent = entryPath || activePath || pg("title");
-          projectTitle.title = entryPath ? fmt(pg("entryFile"), { file: entryPath }) : pg("title");
-        }
-        if (setEntryBtn && setEntryLabel) {
-          const isEntry = !!activePath && activePath === entryPath;
-          setEntryBtn.disabled = isEntry || activePath === manifestPath;
-          const label = isEntry ? pg("entryReady") : pg("setEntry");
-          setEntryBtn.setAttribute("aria-label", label);
-          setEntryBtn.title = label;
-          setEntryLabel.textContent = label;
-        }
+        if (setEntryBtn) setEntryBtn.hidden = activePath === entryPath || activePath === manifestPath;
       };
 
       const renderFileTree = () => {
         if (!fileTree) return;
         const deleteIcon = deleteFileIconTemplate?.innerHTML.trim() ?? "";
         const sourceCount = workspaceFiles.filter((file) => file.path !== manifestPath).length;
-        fileTree.innerHTML = workspaceFiles.map((file) => {
+        const names = workspaceFiles.map(({ path }) => path.split("/").pop()!);
+        const labels = names.map((name, index) => names.indexOf(name) === names.lastIndexOf(name)
+          ? name : workspaceFiles[index].path);
+        const picker = workspaceFiles.length > 1 ? `<select class="pg-file-picker" aria-label="${escapeAttr(pg("workspace"))}">
+          ${workspaceFiles.map(({ path }, i) => `<option value="${escapeAttr(path)}"${path === activePath ? " selected" : ""}>
+            ${escapeHtml(labels[i])}${path === entryPath ? " · " + escapeHtml(pg("entry")) : ""}
+          </option>`).join("")}
+        </select>` : "";
+        fileTree.innerHTML = picker + workspaceFiles.map((file, index) => {
+          const label = labels[index];
           const active = file.path === activePath;
           const entry = file.path === entryPath;
           const onlySource = file.path !== manifestPath && sourceCount === 1;
           const deleteLabel = fmt(pg("deleteFile"), { file: file.path });
           return `<div class="pg-file-row${active ? " active" : ""}${entry ? " is-entry" : ""}">
-            <button type="button" role="option" class="pg-file-item" aria-selected="${active}" data-file-path="${escapeAttr(file.path)}">
-              <span class="pg-file-name">${escapeHtml(file.path)}</span>
-              ${entry ? `<span class="pg-file-entry">${escapeHtml(pg("entry"))}</span>` : ""}
+            <button type="button" class="pg-file-item" aria-pressed="${active}" title="${escapeAttr(file.path)}" data-file-path="${escapeAttr(file.path)}">
+              <span class="pg-file-name">${escapeHtml(label)}</span>
+              ${entry && sourceCount > 1 ? `<span class="pg-file-entry">${escapeHtml(pg("entry"))}</span>` : ""}
             </button>
             <button type="button" class="pg-file-delete" data-delete-file="${escapeAttr(file.path)}" aria-label="${escapeAttr(deleteLabel)}" title="${escapeAttr(deleteLabel)}"${onlySource ? " disabled" : ""}>
               ${deleteIcon}
@@ -1030,6 +1146,21 @@ if (ungroupedPlaygroundExamples.length > 0) {
           </div>`;
         }).join("");
         updateWorkspaceChrome();
+        fileTree.querySelector(".active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      };
+
+      const filePositions = new Map<string, { start: number; end: number; top: number; left: number }>();
+      const showActiveSource = () => {
+        if (!textarea) return;
+        const position = filePositions.get(activePath);
+        textarea.value = currentFile()?.source ?? "";
+        textarea.setSelectionRange(position?.start ?? 0, position?.end ?? 0);
+        textarea.scrollTop = position?.top ?? 0;
+        textarea.scrollLeft = position?.left ?? 0;
+        hideCompletions();
+        hideHover();
+        languageIntents.clear();
+        scheduleHighlight();
       };
 
       const setWorkspace = (files: WorkspaceFile[], nextActivePath?: string, nextEntryPath?: string) => {
@@ -1043,6 +1174,21 @@ if (ungroupedPlaygroundExamples.length > 0) {
         const firstPath = sourceFiles[0]?.path;
         if (!firstPath) throw new Error(pg("workspaceNoCellFiles"));
         ensureWorkspaceLimits(nextFiles);
+        lastSuccessfulData = null;
+        visibleTypes = [];
+        inspectorSelection = null;
+        outputPanels.forEach(panel => {
+          panel.replaceChildren();
+          panel.scrollTop = 0;
+        });
+        detailsLink.hidden = true;
+        resultMarkup.clear();
+        clearOutputsStale();
+        renderErrors([]);
+        renderRailError();
+        if (loading) loading.hidden = false;
+        if (railLoading) railLoading.hidden = false;
+        filePositions.clear();
         workspaceFiles = nextFiles;
         const requestedActivePath = nextActivePath ? normalizeWorkspacePath(nextActivePath) : "";
         const requestedEntryPath = nextEntryPath ? normalizeWorkspacePath(nextEntryPath) : "";
@@ -1054,11 +1200,8 @@ if (ungroupedPlaygroundExamples.length > 0) {
         workspaceFiles.forEach((file) => {
           file.role = file.path === entryPath ? "entry" : "memory";
         });
-        if (textarea) textarea.value = currentFile()?.source ?? "";
+        showActiveSource();
         renderFileTree();
-        hideCompletions();
-        hideHover();
-        scheduleHighlight();
         scheduleCompile();
         persistSession();
       };
@@ -1073,7 +1216,6 @@ if (ungroupedPlaygroundExamples.length > 0) {
         renderFileTree();
         updateExampleLesson(null);
         scheduleCompile();
-        persistSession();
       };
 
       const deleteWorkspaceFile = (path: string) => {
@@ -1084,11 +1226,12 @@ if (ungroupedPlaygroundExamples.length > 0) {
           return;
         }
         syncActiveFileFromEditor();
+        filePositions.delete(path);
         const deleteIndex = workspaceFiles.findIndex((file) => file.path === path);
         workspaceFiles = workspaceFiles.filter((file) => file.path !== path);
         if (activePath === path) {
           activePath = workspaceFiles[Math.min(deleteIndex, workspaceFiles.length - 1)]?.path ?? workspaceFiles[0]?.path ?? "";
-          if (textarea) textarea.value = currentFile()?.source ?? "";
+          showActiveSource();
         }
         if (entryPath === path) entryPath = activePath === manifestPath ? survivingSource.path : activePath || survivingSource.path;
         workspaceFiles.forEach((file) => {
@@ -1099,22 +1242,19 @@ if (ungroupedPlaygroundExamples.length > 0) {
         scheduleHighlight();
         scheduleCompile();
         if (status) status.textContent = fmt(pg("fileDeleted"), { file: path });
-        persistSession();
       };
 
-      const switchWorkspaceFile = (path: string, setEntry = false) => {
-        if (!workspaceFiles.some((file) => file.path === path)) return;
+      const switchWorkspaceFile = (path: string) => {
+        if (path === activePath || !workspaceFiles.some((file) => file.path === path)) return;
         syncActiveFileFromEditor();
-        activePath = path;
-        if (setEntry && path !== manifestPath) entryPath = path;
-        workspaceFiles.forEach((file) => {
-          file.role = file.path === entryPath ? "entry" : "memory";
+        if (textarea) filePositions.set(activePath, {
+          start: textarea.selectionStart, end: textarea.selectionEnd,
+          top: textarea.scrollTop, left: textarea.scrollLeft,
         });
-        if (textarea) textarea.value = currentFile()?.source ?? "";
+        activePath = path;
+        showActiveSource();
         renderFileTree();
-        updateExampleLesson(null);
-        scheduleHighlight();
-        scheduleCompile();
+        if (currentDiagnostics.length) renderErrors(currentDiagnostics);
         persistSession();
       };
 
@@ -1158,7 +1298,7 @@ pub action inspect() -> u64 {
       const buildCellToml = (entry: string) => `[package]
 name = "playground"
 version = "0.1.0"
-cellscript_version = ">=0.33.0-alpha.2"
+cellscript_version = ">=0.40.0-alpha.1"
 edition = "2027"
 entry = "${entry.replace(/"/g, "")}"
 source_roots = ["src"]
@@ -1308,6 +1448,8 @@ source_roots = ["src"]
             : files.length === 1 && files[0].name.toLowerCase().endsWith(".json")
               ? parseWorkspaceJson(await files[0].text())
               : await importNativeWorkspaceFiles(files);
+          setFilterOpen(false);
+          setInspectorOpen(false);
           setWorkspace(imported.files, imported.entry, imported.entry);
           updateExampleLesson(null);
           if (status) status.textContent = pg("workspaceImported");
@@ -1366,6 +1508,12 @@ source_roots = ["src"]
         btn.addEventListener("click", () => selectMobileView(btn.dataset.mobileViewBtn ?? "source"), { signal });
       });
 
+      fileTree?.addEventListener("change", (event) => {
+        if (event.target instanceof HTMLSelectElement) {
+          switchWorkspaceFile(event.target.value);
+          fileTree.querySelector("select")?.focus({ preventScroll: true });
+        }
+      }, { signal });
       fileTree?.addEventListener("click", (event) => {
         const deleteBtn = (event.target as HTMLElement)?.closest<HTMLButtonElement>("[data-delete-file]");
         if (deleteBtn) {
@@ -1387,77 +1535,30 @@ source_roots = ["src"]
         void importWorkspaceFiles(importInput.files);
       }, { signal });
 
-      const effectLabels = () => ({
-        reads: pg("effects.reads"), lifecycle: pg("effects.lifecycle"),
-        process: pg("effects.process"), empty: pg("effects.empty"),
-      });
-
-      const buildHashToName = (types: any[] = []) => {
-        const hashToName = new Map<string, string>();
-        for (const ty of types) {
-          for (const key of ["hash", "hash_type_source"]) {
-            const h = ty[key];
-            if (h && h !== "target-default") hashToName.set(h, ty.name);
-          }
-        }
-        hashToName.set("a2fb2f9b3990cd9b473352ff466d94a720c6a8c56ce9e014536872ea71c808d1", "Token");
-        return hashToName;
-      };
-
-      const actionRuntimeFeatures = (action: any): string[] => {
-        const raw =
-          action.ckb_runtime_features ||
-          action.runtime_features ||
-          action.target_features ||
-          action.runtime?.features ||
-          [];
-        if (Array.isArray(raw)) return raw.map(String).filter(Boolean);
-        if (raw && typeof raw === "object") return Object.keys(raw).filter((key) => Boolean(raw[key]));
-        if (typeof raw === "string" && raw.trim()) return [raw.trim()];
-        return [];
-      };
-
-      const formatSetEntries = (entries: any[] = [], paramsByBinding = new Map<string, string>(), hashToName = new Map<string, string>()) =>
-        entries.map((entry: any) => {
-          const binding = escapeHtml(entry.binding || "?");
-          const ty = escapeHtml(
-            entry.ty ||
-            paramsByBinding.get(entry.binding) ||
-            hashToName.get(entry.type_hash) ||
-            "Cell",
-          );
-          return `<span class="pg-set-entry">${binding}: <span class="pg-set-type">${ty}</span></span>`;
-        }).join("");
-
-      const actionParamsByBinding = (action: any) => {
-        const paramsByBinding = new Map<string, string>();
-        for (const p of action.params || []) {
-          if (p.name && p.ty) paramsByBinding.set(p.name, p.ty);
-        }
-        return paramsByBinding;
-      };
-
       const byteOffsetToJsOffset = (source: string, byteOffset: number): number => {
-        const capped = Math.max(0, Math.min(byteOffset, new TextEncoder().encode(source).length));
-        let byteCount = 0;
-        for (let i = 0; i < source.length; i++) {
-          const bytes = new TextEncoder().encode(source[i]).length;
-          if (byteCount + bytes > capped) return i;
-          byteCount += bytes;
+        let bytes = 0;
+        let offset = 0;
+        for (const character of source) {
+          const code = character.codePointAt(0)!;
+          bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+          if (bytes > byteOffset) return offset;
+          offset += character.length;
         }
         return source.length;
       };
 
       const focusDiagnostic = (diagnostic: CompileDiagnostic) => {
         if (!textarea || !diagnostic.range) return;
-        if (diagnostic.file && diagnostic.file !== activePath) switchWorkspaceFile(diagnostic.file, false);
+        if (diagnostic.file && diagnostic.file !== activePath) switchWorkspaceFile(diagnostic.file);
+        if (window.innerWidth < 820) selectMobileView("source");
+        updateHighlight();
         const source = currentFile()?.source ?? textarea.value;
         const start = byteOffsetToJsOffset(source, diagnostic.range.start.offset);
         const end = Math.max(start, byteOffsetToJsOffset(source, diagnostic.range.end.offset));
         textarea.focus();
         textarea.setSelectionRange(start, end || start);
         const lineHeight = Number.parseFloat(getComputedStyle(textarea).lineHeight) || 20;
-        textarea.scrollTop = Math.max(0, (diagnostic.range.start.line - 3) * lineHeight);
+        textarea.scrollTop = lineScrollTop(diagnostic.range.start.line, lineHeight);
         syncScroll();
         scheduleHighlight();
         window.setTimeout(() => textarea.focus({ preventScroll: true }), 0);
@@ -1535,8 +1636,7 @@ source_roots = ["src"]
           textWidth = textMeasureContext.measureText(expandTabs(linePrefix, tabSize)).width;
         }
         return {
-          x: paddingLeft + textWidth - textarea.scrollLeft,
-          y: paddingTop + lineIndex * lineHeight - textarea.scrollTop,
+          ...editorPosition(lineIndex + 1, linePrefix.length) ?? { x: paddingLeft + textWidth - textarea.scrollLeft, y: paddingTop + lineIndex * lineHeight - textarea.scrollTop },
           lineHeight,
         };
       };
@@ -1546,8 +1646,7 @@ source_roots = ["src"]
         const coords = cursorOverlayCoordinates();
         if (!coords) return;
         const preferredWidth = kind === "completion" ? 520 : 620;
-        const minWidth = kind === "completion" ? 260 : 300;
-        const overlayWidth = Math.max(minWidth, Math.min(preferredWidth, editor.clientWidth - 76));
+        const overlayWidth = Math.min(preferredWidth, editor.clientWidth - 64);
         const left = clamp(coords.x, 52, Math.max(52, editor.clientWidth - overlayWidth - 16));
         const estimatedHeight = kind === "completion"
           ? Math.min(260, editor.clientHeight * 0.46)
@@ -1674,7 +1773,7 @@ source_roots = ["src"]
         textarea.focus();
         textarea.setSelectionRange(start, end || start);
         const lineHeight = Number.parseFloat(getComputedStyle(textarea).lineHeight) || 20;
-        textarea.scrollTop = Math.max(0, (definition.range.start.line - 3) * lineHeight);
+        textarea.scrollTop = lineScrollTop(definition.range.start.line + 1, lineHeight);
         syncScroll();
         scheduleHighlight();
         if (status) status.textContent = pg("definitionReady");
@@ -1698,6 +1797,7 @@ source_roots = ["src"]
         }
         playgroundAbort.abort();
       };
+      window.addEventListener("pagehide", sessionWriter.flush, { signal });
       document.addEventListener("astro:before-swap", cleanupPlayground, { once: true, signal });
 
       const requestLanguage = (intent: LanguageIntent) => {
@@ -1728,6 +1828,7 @@ source_roots = ["src"]
       const setCompileState = (state: CompileState) => {
         if (!compileBtn || !compileLabel) return;
         compileBtn.dataset.state = state;
+        if (status) status.dataset.state = state;
         const compiling = state === "compiling";
         compileBtn.disabled = compiling;
         compileBtn.setAttribute("aria-busy", compiling ? "true" : "false");
@@ -1739,7 +1840,7 @@ source_roots = ["src"]
         if (!panel) return;
         // A compile failure invalidates the previous metadata; render a
         // muted empty-state rather than stale or fake JSON.
-        if (!data || data.__empty) {
+        if (!data) {
           panel.innerHTML = `<p class="pg-empty">${escapeHtml(pg("noMetadata"))}</p>`;
           return;
         }
@@ -1761,75 +1862,11 @@ source_roots = ["src"]
         }
       };
 
-      const renderFlowCells = (cells: Array<{ binding: string; type: string }>, emptyLabel: string) => {
-        if (!cells.length) return `<span class="pg-flow-empty">${escapeHtml(emptyLabel)}</span>`;
-        return cells.map((cell) => `
-          <button class="pg-flow-cell" type="button" data-inspect-kind="type" data-inspect-name="${escapeAttr(cell.type)}">
-            <span>${escapeHtml(cell.binding)}</span>
-            <code>${escapeHtml(cell.type)}</code>
-          </button>`).join("");
-      };
-
-      const renderCellFlow = (data: any, reveal = false) => {
-        const panel = outputPanels.get("flow");
-        if (!panel) return;
-        const flow = deriveCellFlow(data);
-        if (!flow.length) {
-          panel.innerHTML = `<div class="pg-flow-empty-state"><strong>${escapeHtml(pg("noFlowTitle"))}</strong><p>${escapeHtml(pg("noFlowBody"))}</p></div>`;
-          return;
-        }
-        panel.innerHTML = `<div class="pg-cell-flow" data-cell-flow>${flow.map((action: any, index: number) => `
-          <article class="pg-flow-row${inspectorSelection?.kind === "action" && inspectorSelection.name === action.name ? " is-selected" : ""}" style="--flow-index:${index}">
-            <div class="pg-flow-side pg-flow-inputs">
-              <span class="pg-flow-side-label">${escapeHtml(pg("inputs"))}</span>
-              ${renderFlowCells(action.inputs, pg("noInputs"))}
-            </div>
-            <span class="pg-flow-connector" aria-hidden="true"></span>
-            <button class="pg-flow-action" type="button" data-inspect-kind="action" data-inspect-name="${escapeAttr(action.name)}">
-              <span class="pg-flow-action-kicker">${String(index + 1).padStart(2, "0")} · ${escapeHtml(formatEffectFacts(action.effects, effectLabels()))}</span>
-              <code>${escapeHtml(action.name)}</code>
-              ${action.cycles != null ? `<span>${escapeHtml(action.cycles.toLocaleString())} ${escapeHtml(pg("cycles"))}</span>` : ""}
-            </button>
-            <span class="pg-flow-connector" aria-hidden="true"></span>
-            <div class="pg-flow-side pg-flow-outputs">
-              <span class="pg-flow-side-label">${escapeHtml(pg("outputs"))}</span>
-              ${renderFlowCells(action.outputs, pg("noOutputs"))}
-            </div>
-          </article>`).join("")}</div>`;
-        if (reveal) {
-          panel.dataset.reveal = "true";
-          window.setTimeout(() => panel.removeAttribute("data-reveal"), 420);
-        }
-      };
-
       const renderInspector = (data = lastSuccessfulData) => {
         if (!inspector || !data) return;
-        const view = derivePlaygroundInspector(data, inspectorSelection) as any;
-        if (view.kind === "action") {
-          inspector.innerHTML = `
-            <div class="pg-inspector-head"><span>${escapeHtml(pg("selectedAction"))}</span><button type="button" data-inspector-clear>${escapeHtml(pg("showSummary"))}</button></div>
-            <code class="pg-inspector-title">${escapeHtml(view.name)}</code>
-            <dl class="pg-inspector-grid">
-              <div><dt>${escapeHtml(pg("effect"))}</dt><dd>${escapeHtml(formatEffectFacts(view.effects, effectLabels()))}</dd></div>
-              <div><dt>${escapeHtml(pg("cycles"))}</dt><dd>${view.cycles == null ? "—" : escapeHtml(view.cycles.toLocaleString())}</dd></div>
-              <div><dt>${escapeHtml(pg("consume"))}</dt><dd>${escapeHtml(String(view.inputs.length))}</dd></div>
-              <div><dt>${escapeHtml(pg("create"))}</dt><dd>${escapeHtml(String(view.outputs.length))}</dd></div>
-            </dl>
-            ${view.runtime.length ? `<div class="pg-inspector-runtime"><span>${escapeHtml(pg("runtimeFeatures"))}</span>${view.runtime.map((feature: string) => `<code>${escapeHtml(feature)}</code>`).join("")}</div>` : ""}
-            <button class="pg-inspector-source" type="button" data-jump-kind="action" data-jump-name="${escapeAttr(view.name)}">${escapeHtml(pg("showInSource"))}</button>`;
-          return;
-        }
-        if (view.kind === "type") {
-          inspector.innerHTML = `
-            <div class="pg-inspector-head"><span>${escapeHtml(pg("selectedType"))}</span><button type="button" data-inspector-clear>${escapeHtml(pg("showSummary"))}</button></div>
-            <code class="pg-inspector-title">${escapeHtml(view.name)}</code>
-            <dl class="pg-inspector-grid">
-              <div><dt>${escapeHtml(pg("kind"))}</dt><dd>${escapeHtml(view.typeKind)}</dd></div>
-              <div><dt>${escapeHtml(pg("encodedSize"))}</dt><dd>${view.encodedSize == null ? "—" : `${escapeHtml(String(view.encodedSize))} B`}</dd></div>
-            </dl>
-            <div class="pg-inspector-runtime"><span>${escapeHtml(pg("capabilities"))}</span>${view.capabilities.map((capability: string) => `<code>${escapeHtml(capability)}</code>`).join("") || "—"}</div>
-            <div class="pg-inspector-used"><span>${escapeHtml(pg("usedBy"))}</span><p>${view.usedBy.map((name: string) => `<code>${escapeHtml(name)}</code>`).join(" ") || "—"}</p></div>
-            <button class="pg-inspector-source" type="button" data-jump-kind="type" data-jump-name="${escapeAttr(view.name)}">${escapeHtml(pg("showInSource"))}</button>`;
+        const view = derivePlaygroundInspector({ ...data, types: visibleTypes }, inspectorSelection) as any;
+        if (view.kind === "action" || view.kind === "type") {
+          inspector.innerHTML = inspectorMarkup(view, visibleTypes, pg);
           return;
         }
         inspector.innerHTML = `
@@ -1838,70 +1875,95 @@ source_roots = ["src"]
           <p>${escapeHtml(pg("flowSummaryBody"))}</p>`;
       };
 
-      const renderActions = (data: any) => {
-        const panel = outputPanels.get("actions");
-        if (!panel) return;
-        const actions = data.actions || [];
-        if (!actions.length) {
-          panel.innerHTML = `<p class="pg-empty">${escapeHtml(pg("noActions"))}</p>`;
-          return;
+      const filterBar = document.querySelector<HTMLElement>("[data-result-filter]")!;
+      const filterToggle = document.querySelector<HTMLButtonElement>("[data-filter-toggle]")!;
+      const filterInput = filterBar.querySelector("input")!;
+      const resultCount = filterBar.querySelector<HTMLElement>("[data-result-count]")!;
+      const detailsLink = document.querySelector<HTMLButtonElement>("[data-details-link]")!;
+      detailsLink.addEventListener("click", () => {
+        selectMobileView("rail");
+        if (railBody) railBody.scrollTop = 0;
+        inspector?.querySelector("button")?.focus();
+      }, { signal });
+      const filterResults = () => {
+        const current = currentOutputTab();
+        const panel = outputPanels.get(current);
+        filterToggle.hidden = current === "metadata";
+        filterBar.hidden = filterToggle.hidden || filterToggle.getAttribute("aria-expanded") !== "true";
+        if (!panel || filterToggle.hidden) return;
+        const rows = panel.querySelectorAll<HTMLElement>("[data-result]");
+        const query = filterInput.value.trim().toLowerCase();
+        let visible = 0;
+        for (const row of rows) {
+          row.hidden = !!query && !(row.textContent + " " + (row.dataset.search ?? "")).toLowerCase().includes(query);
+          if (!row.hidden) visible++;
         }
+        resultCount.textContent = `${visible} / ${rows.length}`;
+        panel.querySelector("[data-empty-filter]")?.remove();
+        if (rows.length && !visible) {
+          const message = document.createElement("p");
+          message.className = "pg-empty";
+          message.dataset.emptyFilter = "";
+          message.textContent = pg("emptyFilter");
+          panel.append(message);
+        }
+      };
+      const setFilterOpen = (open: boolean) => {
+        filterToggle.setAttribute("aria-expanded", String(open));
+        if (!open) filterInput.value = "";
+        filterResults();
+      };
+      filterToggle.addEventListener("click", () => {
+        setFilterOpen(filterBar.hidden);
+        if (!filterBar.hidden) filterInput.focus();
+      }, { signal });
+      filterInput.addEventListener("input", () => {
+        filterResults();
+        outputPanels.forEach((panel, key) => { if (key !== "metadata") panel.scrollTop = 0; });
+      }, { signal });
 
-        // Build a type-hash -> name map so consume entries (which carry
-        // only a hash) can be resolved to a human-readable type name.
-        // create entries already carry a friendly ty field.
-        const hashToName = buildHashToName(data.types || []);
-
-        panel.innerHTML = `<ul class="pg-action-list">${actions.map((a: any) => {
-          // Build a binding -> type name map from the action's own
-          // params, which carry the declared type name for every
-          // binding (both consume inputs and create outputs).
-          const paramsByBinding = actionParamsByBinding(a);
-          const consume = formatSetEntries(a.consume_set || [], paramsByBinding, hashToName);
-          const create = formatSetEntries(a.create_set || [], paramsByBinding, hashToName);
-          const mutate = formatSetEntries(a.mutate_set || [], paramsByBinding, hashToName);
-          const runtimeFeatures = actionRuntimeFeatures(a);
-          const cyclesLabel = a.estimated_cycles != null
-            ? `<div class="pg-action-cycles">${a.estimated_cycles.toLocaleString()} ${escapeHtml(pg("cycles"))}</div>`
-            : "";
-          const runtimeLabel = runtimeFeatures.length
-            ? `<div class="pg-action-features"><span>${escapeHtml(pg("runtimeFeatures"))}</span><div>${runtimeFeatures.map((feature) => `<code>${escapeHtml(feature)}</code>`).join("")}</div></div>`
-            : "";
-          return `<li class="pg-action-item${inspectorSelection?.kind === "action" && inspectorSelection.name === a.name ? " is-selected" : ""}">
-            <button class="pg-action-head" type="button" data-inspect-kind="action" data-inspect-name="${escapeAttr(a.name)}">
-              <code class="pg-action-name">${escapeHtml(a.name)}</code>
-              <span class="pg-action-effect">${escapeHtml(formatEffectFacts(actionEffectFacts(a), effectLabels()))}</span>
-            </button>
-            <div class="pg-action-sets">
-              <div class="pg-set"><span class="pg-set-label">${escapeHtml(pg("consume"))}</span><div class="pg-set-items">${consume || "<span class=\"pg-set-empty\">—</span>"}</div></div>
-              <div class="pg-set"><span class="pg-set-label">${escapeHtml(pg("create"))}</span><div class="pg-set-items">${create || "<span class=\"pg-set-empty\">—</span>"}</div></div>
-              ${mutate ? `<div class="pg-set"><span class="pg-set-label">${escapeHtml(pg("effect"))}</span><div class="pg-set-items">${mutate}</div></div>` : ""}
-            </div>
-            ${cyclesLabel}
-            ${runtimeLabel}
-          </li>`;
-        }).join("")}</ul>`;
+      const syncSelection = () => {
+        for (const panel of outputPanels.values()) {
+          panel.querySelectorAll<HTMLButtonElement>("[data-inspect-kind]").forEach((button) => {
+            const selected = inspectorSelection?.kind === button.dataset.inspectKind
+              && inspectorSelection?.name === button.dataset.inspectName;
+            if (button.getAttribute("aria-pressed") !== String(selected)) button.setAttribute("aria-pressed", String(selected));
+          });
+        }
+        detailsLink.hidden = !inspectorSelection;
+        detailsLink.querySelector("code")!.textContent = inspectorSelection?.name ?? "";
       };
 
-      const renderTypes = (data: any) => {
-        const panel = outputPanels.get("types");
-        if (!panel) return;
-        const types = data.types || [];
-        if (!types.length) {
-          panel.innerHTML = `<p class="pg-empty">${escapeHtml(pg("noTypes"))}</p>`;
-          return;
+      // Mount only the visible output. Leave the active DOM intact when edits
+      // did not affect its compiler facts, preserving scroll and keyboard focus.
+      const resultMarkup = new Map<string, string>();
+      const renderResults = (data: any, invalidate = true) => {
+        const current = currentOutputTab();
+        const panel = outputPanels.get(current)!;
+        if (invalidate) {
+          outputPanels.forEach((other, key) => {
+            if (key === current) return;
+            resultMarkup.delete(key);
+            if (other.firstChild) other.replaceChildren();
+          });
         }
-        panel.innerHTML = `<ul class="pg-type-list">${types.map((ty: any) => {
-          const caps = (ty.capabilities || []).map((c: string) => `<span class="pg-cap">${escapeHtml(c)}</span>`).join("");
-          return `<li class="pg-type-item${inspectorSelection?.kind === "type" && inspectorSelection.name === ty.name ? " is-selected" : ""}">
-            <button class="pg-type-head" type="button" data-inspect-kind="type" data-inspect-name="${escapeAttr(ty.name)}">
-              <code class="pg-type-name">${escapeHtml(ty.name)}</code>
-              <span class="pg-type-kind">${escapeHtml(ty.kind)}</span>
-            </button>
-            <div class="pg-type-caps">${caps}</div>
-            ${ty.encoded_size != null ? `<div class="pg-type-size">${ty.encoded_size} bytes</div>` : ""}
-          </li>`;
-        }).join("")}</ul>`;
+        if (current === "metadata") {
+          if (invalidate || !panel.firstChild) renderMetadata(data);
+        } else if (invalidate || !panel.firstChild) {
+          const actions = deriveCellFlow(data);
+          const markup = current === "actions" ? actionsMarkup(actions, pg)
+            : current === "types" ? typesMarkup(visibleTypes, actions, pg) : flowMarkup(actions, pg);
+          if (resultMarkup.get(current) !== markup) {
+            panel.innerHTML = markup;
+            resultMarkup.set(current, markup);
+          }
+        }
+        if (inspectorSelection) {
+          const options = inspectorSelection.kind === "type" ? visibleTypes : data?.actions;
+          if (!options?.some((item: { name: string }) => item.name === inspectorSelection?.name)) inspectorSelection = null;
+        }
+        syncSelection();
+        filterResults();
       };
 
       const updateErrorBadge = (diagnostics: CompileDiagnostic[]) => {
@@ -1927,11 +1989,19 @@ source_roots = ["src"]
 
       const renderErrors = (diagnostics: CompileDiagnostic[]) => {
         currentDiagnostics = diagnostics;
+        issueLink.hidden = !diagnostics.length;
         updateErrorBadge(diagnostics);
         scheduleHighlight();
+        const section = railDiagnosticsBody?.closest<HTMLElement>("[data-rail-diagnostics]");
+        if (section) section.hidden = !diagnostics.length;
+        for (const button of [inspectorToggle, ...mobileViewBtns.filter(b => b.dataset.mobileViewBtn === "rail")]) {
+          if (diagnostics.length) button.dataset.issues = String(diagnostics.length);
+          else delete button.dataset.issues;
+          button.setAttribute("aria-label", diagnostics.length ? pg("provenance") + " · " + errorBadge?.getAttribute("aria-label") : pg("provenance"));
+        }
         if (!railDiagnosticsBody) return;
         if (!diagnostics.length) {
-          railDiagnosticsBody.innerHTML = `<p class="pg-no-errors">${escapeHtml(pg("noErrors"))}</p>`;
+          railDiagnosticsBody.replaceChildren();
           return;
         }
         railDiagnosticsBody.innerHTML = `<ul class="pg-diagnostic-list">${diagnostics.map((diagnostic, index) => {
@@ -1959,20 +2029,10 @@ source_roots = ["src"]
         railReady.hidden = false;
         if (railModule) railModule.textContent = data.module || "—";
         if (railTarget) railTarget.textContent = data.target_profile?.name || "ckb";
-        // Third fact: show byte size when we have it, else fall back to
-        // the artifact format string. The label must follow the value
-        // (size vs format) so the two never contradict.
         const hasSize = data.artifact_size_bytes != null;
-        if (railSize) {
-          railSize.textContent = hasSize
-            ? formatBytes(data.artifact_size_bytes)
-            : (data.artifact_format || "—");
-        }
-        if (railSizeLabel) {
-          const labelKey = hasSize ? "playground.size" : "playground.artifactFormat";
-          railSizeLabel.dataset.i18n = labelKey;
-          railSizeLabel.textContent = getMessage(labelKey, readLocale()) ?? "";
-        }
+        const sizeFact = railSize?.closest<HTMLElement>(".pg-rail-fact");
+        if (sizeFact) sizeFact.hidden = !hasSize;
+        if (railSize) railSize.textContent = hasSize ? formatBytes(data.artifact_size_bytes) : "";
         if (railModeFact) railModeFact.hidden = hasSize;
         if (railMode) railMode.textContent = hasSize ? "" : pg("metadataOnly");
         renderInspector(data);
@@ -1997,7 +2057,10 @@ source_roots = ["src"]
       const setOutputsStale = (message = "", retry = false) => {
         document.querySelectorAll<HTMLElement>("[data-output-panel]").forEach((panel) => {
           panel.dataset.stale = "true";
+          panel.inert = true;
         });
+        inspectorSelection = null;
+        syncSelection();
         if (outputStale) {
           outputStale.hidden = false;
           outputStale.innerHTML = `<span>${escapeHtml(message || pg("staleOutput"))}</span>${retry ? `<button type="button" data-worker-retry-inline>${escapeHtml(pg("retryCompiler"))}</button>` : ""}`;
@@ -2007,6 +2070,7 @@ source_roots = ["src"]
       const clearOutputsStale = () => {
         document.querySelectorAll<HTMLElement>("[data-output-panel]").forEach((panel) => {
           delete panel.dataset.stale;
+          panel.inert = false;
         });
         if (outputStale) {
           outputStale.hidden = true;
@@ -2015,8 +2079,7 @@ source_roots = ["src"]
       };
 
       const applyCompileResult = (requestId: number, result: WorkerCompileResult, elapsed: number, versionText = "") => {
-        if (requestId < latestAppliedRequestId) return;
-        latestAppliedRequestId = requestId;
+        if (requestId !== compileRequestId) return;
         lastElapsed = elapsed;
         if (versionEl && versionText) versionEl.textContent = `cellc v${versionText}`;
         if (loading) loading.hidden = true;
@@ -2028,18 +2091,14 @@ source_roots = ["src"]
         if (blockingDiagnostics.length || !data) {
           const message = blockingDiagnostics[0]?.message || diagnostics[0]?.message || pg("invalidOutput");
           renderErrors(diagnostics.length ? diagnostics : [{ message, severity: "error" }]);
-          if (lastSuccessfulData) {
-            setOutputsStale(pg("staleOutput"));
-            renderInspector(lastSuccessfulData);
-          } else {
-            renderMetadata({ __empty: true });
-            renderCellFlow({ actions: [] });
-            renderActions({ actions: [] });
-            renderTypes({ types: [] });
-            selectTab("flow");
-            renderRailError();
+          renderRailError();
+          if (lastSuccessfulData) setOutputsStale(pg("staleOutput"));
+          else renderResults(null);
+          if (manualCompile) {
+            if (window.innerWidth >= 820) setInspectorOpen(true);
+            else selectMobileView("rail");
           }
-          selectMobileView("rail");
+          if (railBody) railBody.scrollTop = 0;
           if (status) {
             status.textContent = summariseError(message);
             status.title = diagnostics.map((diagnostic) => diagnostic.message).join("\n");
@@ -2049,11 +2108,9 @@ source_roots = ["src"]
         }
 
         lastSuccessfulData = data;
+        visibleTypes = displayPlaygroundTypes(data, workspaceFiles.find(file => file.path === entryPath)?.source ?? "");
         clearOutputsStale();
-        renderMetadata(data);
-        renderCellFlow(data, true);
-        renderActions(data);
-        renderTypes(data);
+        renderResults(data);
         renderErrors(diagnostics);
         renderRail(data);
         if (status) {
@@ -2064,9 +2121,13 @@ source_roots = ["src"]
           else status.removeAttribute("title");
         }
         setCompileState("ready");
+        if (manualCompile && window.innerWidth < 820) selectMobileView("output");
       };
 
-      const doCompile = () => {
+      let manualCompile = false;
+      const doCompile = (manual = false) => {
+        window.clearTimeout(compileTimer);
+        manualCompile = manual;
         if (!workerReady || !textarea) return;
         syncActiveFileFromEditor();
         setCompileState("compiling");
@@ -2105,7 +2166,7 @@ source_roots = ["src"]
         if (railLoadingLabel) railLoadingLabel.textContent = message;
         if (workerRetry) workerRetry.hidden = false;
         if (lastSuccessfulData) setOutputsStale(pg("workerStaleOutput"), true);
-        else if (railReady) railReady.hidden = true;
+        if (railReady) railReady.hidden = true;
         renderErrors([{ message, severity: "error" }]);
         setCompileState("error");
       };
@@ -2146,7 +2207,8 @@ source_roots = ["src"]
 
       const createCompileWorker = () => {
         compileWorker?.terminate();
-        compileWorker = new Worker(workerUrl, { type: "module" });
+        compileWorker = page.warmWorker ?? new Worker(page.dataset.compilerWorker!, { type: "module" });
+        delete page.warmWorker;
         compileWorker.addEventListener("message", handleWorkerMessage, { signal });
         compileWorker.addEventListener("error", handleWorkerError, { signal });
         workerReady = true;
@@ -2171,6 +2233,7 @@ source_roots = ["src"]
       }, { signal });
 
       const scheduleCompile = () => {
+        ++compileRequestId; // Reject any reply for a previous source revision.
         setCompileState("idle");
         window.clearTimeout(compileTimer);
         compileTimer = window.setTimeout(doCompile, 300);
@@ -2178,11 +2241,11 @@ source_roots = ["src"]
 
       const markEditorChanged = () => {
         syncActiveFileFromEditor();
-        renderFileTree();
+        languageIntents.clear();
         scheduleHighlight();
-        updateExampleLesson(sourceMatchesExample(currentExampleId) ? currentExampleId : null);
+        if (currentExampleId && !sourceMatchesExample(currentExampleId)) updateExampleLesson(null);
+        else persistSession();
         scheduleCompile();
-        persistSession();
       };
 
       const autoPairs = new Map<string, string>([
@@ -2392,6 +2455,8 @@ source_roots = ["src"]
           panel.hidden = key !== target;
           panel.classList.toggle("active", key === target);
         });
+        if (lastSuccessfulData || currentDiagnostics.length) renderResults(lastSuccessfulData, false);
+        else filterResults();
         persistSession();
       };
 
@@ -2415,7 +2480,17 @@ source_roots = ["src"]
 
       // ---- Editor events ----
       if (textarea) {
-        textarea.addEventListener("input", () => {
+        textarea.addEventListener("compositionstart", () => {
+          window.clearTimeout(compileTimer);
+          ++compileRequestId;
+          languageIntents.clear();
+        }, { signal });
+        textarea.addEventListener("compositionend", markEditorChanged, { signal });
+        textarea.addEventListener("input", (event) => {
+          if ((event as InputEvent).isComposing) {
+            scheduleHighlight();
+            return;
+          }
           hideCompletions();
           hideHover();
           markEditorChanged();
@@ -2424,6 +2499,8 @@ source_roots = ["src"]
         // Tab indents with two spaces; Shift+Tab outdents the current line or
         // selected block.
         textarea.addEventListener("keydown", (e) => {
+          if (e.isComposing || e.key === "Process") return;
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") return;
           const completionItems = (completionsEl as any)?.__items as LanguageCompletion[] | undefined;
           if (!completionsEl?.hidden && completionItems?.length) {
             if (e.key === "ArrowDown") {
@@ -2443,6 +2520,7 @@ source_roots = ["src"]
             }
           }
           if (e.key === "Escape") {
+            if (!completionsEl?.hidden || !hoverCard?.hidden) e.preventDefault();
             hideCompletions();
             hideHover();
             return;
@@ -2484,17 +2562,24 @@ source_roots = ["src"]
       }
 
       // ---- Compile button: manual trigger + keyboard shortcut ----
-      compileBtn?.addEventListener("click", () => {
-        window.clearTimeout(compileTimer);
-        doCompile();
-      }, { signal });
-
-      // Ctrl/Cmd+Enter forces a compile from anywhere on the page.
+      compileBtn?.addEventListener("click", () => doCompile(true), { signal });
       window.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.defaultPrevented) return;
         if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
           e.preventDefault();
-          window.clearTimeout(compileTimer);
-          doCompile();
+          doCompile(true);
+        } else if (e.key === "Escape") {
+          if (exampleMenu?.open) {
+            exampleMenu.open = false;
+            exampleMenu.querySelector("summary")?.focus();
+          } else if (guide && !guide.hidden) closeGuide();
+          else if (!filterBar.hidden && (filterBar.contains(document.activeElement) || !inspecting())) {
+            setFilterOpen(false);
+            filterToggle.focus();
+          } else if (window.innerWidth >= 820 && inspecting()) {
+            if (railBody?.parentElement?.contains(document.activeElement)) inspectorToggle.focus();
+            setInspectorOpen(false);
+          }
         }
       }, { signal });
 
@@ -2576,28 +2661,20 @@ source_roots = ["src"]
 
       const jumpToSemanticSource = (kind: "action" | "type", name: string) => {
         syncActiveFileFromEditor();
-        const current = currentFile();
-        const candidate = [current, ...workspaceFiles]
-          .filter((file, index, files) => file && files.indexOf(file) === index)
-          .find((file) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(file?.source ?? ""));
-        if (!candidate) return;
-        if (candidate.path !== activePath) switchWorkspaceFile(candidate.path);
-        const line = findPlaygroundSymbolLine(candidate.source, name, kind);
-        window.requestAnimationFrame(() => {
-          focusLine(line);
+        for (const file of [currentFile(), ...workspaceFiles.filter(file => file.path !== activePath)]) {
+          if (!file || file.path === manifestPath) continue;
+          const line = findPlaygroundSymbolLine(file.source, name, kind, 0);
+          if (!line) continue;
+          switchWorkspaceFile(file.path);
           if (window.innerWidth < 820) selectMobileView("source");
-        });
-      };
-
-      const selectInspectorItem = (kind: "action" | "type", name: string, jump = true) => {
-        inspectorSelection = { kind, name };
-        if (lastSuccessfulData) {
-          renderCellFlow(lastSuccessfulData);
-          renderActions(lastSuccessfulData);
-          renderTypes(lastSuccessfulData);
-          renderInspector(lastSuccessfulData);
+          window.requestAnimationFrame(() => {
+            if (signal.aborted) return;
+            updateHighlight();
+            focusLine(line);
+          });
+          return;
         }
-        if (jump) jumpToSemanticSource(kind, name);
+        if (status) status.textContent = pg("definitionMissing");
       };
 
       document.addEventListener("click", (event: MouseEvent) => {
@@ -2606,7 +2683,12 @@ source_roots = ["src"]
         if (inspectTarget) {
           event.preventDefault();
           const kind = inspectTarget.dataset.inspectKind === "type" ? "type" : "action";
-          selectInspectorItem(kind, inspectTarget.dataset.inspectName ?? "");
+          if (window.innerWidth >= 820) setInspectorOpen(true);
+          inspectorSelection = { kind, name: inspectTarget.dataset.inspectName ?? "" };
+          syncSelection();
+          renderInspector();
+          if (!inspectTarget.isConnected) inspector?.querySelector("button")?.focus({ preventScroll: true });
+          if (railBody) railBody.scrollTop = 0;
           return;
         }
         const jumpTarget = target?.closest<HTMLElement>("[data-jump-kind][data-jump-name]");
@@ -2619,9 +2701,7 @@ source_roots = ["src"]
         if (target?.closest("[data-inspector-clear]")) {
           inspectorSelection = null;
           if (lastSuccessfulData) {
-            renderCellFlow(lastSuccessfulData);
-            renderActions(lastSuccessfulData);
-            renderTypes(lastSuccessfulData);
+            syncSelection();
             renderInspector(lastSuccessfulData);
           }
         }
@@ -2646,6 +2726,7 @@ source_roots = ["src"]
           selectMobileView(step.id === "source" ? "source" : step.id === "flow" ? "output" : "rail");
         }
         if (step.id === "flow") selectTab("flow");
+        if (step.id === "inspector" && window.innerWidth >= 820) setInspectorOpen(true);
       };
 
       const openGuide = () => {
@@ -2680,12 +2761,35 @@ source_roots = ["src"]
       }, { signal });
 
       // ---- Example drawer ----
+      const loadSession = (session: ReturnType<typeof sessionSnapshot>) => {
+        setWorkspace(session.files, session.activePath, session.entryPath);
+        updateExampleLesson(sourceMatchesExample(session.exampleId) ? session.exampleId : null);
+        selectTab(session.outputTab);
+        selectMobileView(session.mobileView);
+      };
+      resumeDraft.addEventListener("click", () => {
+        if (!draft) return;
+        setFilterOpen(false);
+        setInspectorOpen(false);
+        loadSession(draft);
+        doCompile();
+        exampleMenu?.removeAttribute("open");
+      }, { signal });
       exampleButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
           const id = btn.dataset.exampleId ?? "";
           if (Object.hasOwn(exampleWorkspaces, id)) {
             const path = normalizeWorkspacePath(exampleFileById.get(id) ?? `${id}.cell`);
+            if (!currentExampleId) retainDraft(sessionSnapshot());
+            const url = new URL(location.href);
+            url.searchParams.set("example", id);
+            history.replaceState(history.state, "", url);
+            setFilterOpen(false);
+            setInspectorOpen(false);
             setWorkspace(makeExampleWorkspace(id), path, path);
+            selectTab("flow");
+            selectMobileView("source");
+            doCompile();
             updateExampleLesson(id);
             exampleMenu?.removeAttribute("open");
           }
@@ -2700,18 +2804,13 @@ source_roots = ["src"]
           ? paramExample
           : (exampleMeta[0]?.id ?? Object.keys(exampleWorkspaces)[0] ?? "token");
       const initialWorkspacePath = normalizeWorkspacePath(exampleFileById.get(initialWorkspaceExample) ?? `${initialWorkspaceExample}.cell`);
-      const restoredSession = paramExample ? null : readPlaygroundSession(window.localStorage, sessionLimits);
+      const restoredSession = paramExample && exampleIds.has(paramExample) ? null : storedSession;
       sessionHydrated = true;
       if (restoredSession) {
-        setWorkspace(restoredSession.files, restoredSession.activePath, restoredSession.entryPath);
-        const restoredExample = restoredSession.exampleId && sourceMatchesExample(restoredSession.exampleId)
-          ? restoredSession.exampleId
-          : null;
-        updateExampleLesson(restoredExample);
-        selectTab(restoredSession.outputTab);
-        selectMobileView(restoredSession.mobileView);
+        loadSession(restoredSession);
         updateSaveStatus("saved");
       } else {
+        if (storedSession && !storedSession.exampleId) retainDraft(storedSession);
         setWorkspace(makeExampleWorkspace(initialWorkspaceExample), initialWorkspacePath, initialWorkspacePath);
         updateExampleLesson(initialWorkspaceExample);
       }
@@ -2742,15 +2841,18 @@ source_roots = ["src"]
         if (pageTitle) document.title = pageTitle;
         focusController?.syncCopy();
         renderFileTree();
-        updateWorkspaceChrome();
+        filterInput.placeholder = pg("findResult");
         updateExampleLesson(currentExampleId);
+        renderErrors(currentDiagnostics);
+        if (status && lastSuccessfulData && compileBtn?.dataset.state === "ready") {
+          status.textContent = fmt(pg(currentDiagnostics.length ? "compiledWithWarnings" : "ready"),
+            { ms: String(lastElapsed), n: String(currentDiagnostics.length) });
+        }
         if (saveStatus) updateSaveStatus((saveStatus.dataset.state as "dirty" | "saved" | "unavailable") || "saved");
         if (lastSuccessfulData) {
-          renderMetadata(lastSuccessfulData);
-          renderCellFlow(lastSuccessfulData);
-          renderActions(lastSuccessfulData);
-          renderTypes(lastSuccessfulData);
-          renderInspector(lastSuccessfulData);
+          renderResults(lastSuccessfulData);
+          if (!railReady?.hidden) renderInspector(lastSuccessfulData);
+          if (outputStale && !outputStale.hidden) setOutputsStale(pg(workerReady ? "staleOutput" : "workerStaleOutput"), !workerReady);
         }
         if (guide && !guide.hidden) renderGuide();
         // Refresh compile-button label for the current state.
@@ -2765,18 +2867,10 @@ source_roots = ["src"]
       window.clearTimeout(compileTimer);
       doCompile();
       };
-    </script>
-    <script is:inline type="module" data-astro-rerun>
-      let attempts = 0;
-      const runPlaygroundInit = () => {
-        if (typeof window.__cellscriptInitPlayground === "function") {
-          window.__cellscriptInitPlayground();
-          return;
-        }
-        attempts += 1;
-        if (attempts < 60) window.setTimeout(runPlaygroundInit, 0);
-      };
-      runPlaygroundInit();
+
+      // The router dispatches page-load after the page modules finish loading,
+      // including the first visit over a slow connection and cached revisits.
+      document.addEventListener("astro:page-load", initPlayground);
     </script>
   </body>
 </html>

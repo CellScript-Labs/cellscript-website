@@ -1,0 +1,38 @@
+---
+import { artwork } from "../lib/artwork";
+// Back to front. Crops share one orthographic camera, with left, top and
+// width expressed as percentages of the original 5:4 frame.
+const scenes = {
+  search: [
+    ["catalog0.webp", 16.981, 21.462, 66.038],
+    ["catalog1.webp", 32.170, 12.854, 35.660],
+    ["catalog2.webp", 18.396, 28.184, 44.717],
+  ],
+  submit: [
+    ["publish0.webp", 18.019, 46.462, 63.962],
+    ["publish1.webp", 28.679, 18.396, 42.642],
+  ],
+  interface: [
+    ["interface0.webp", 18.868, 40.212, 62.264],
+    ["interface1.webp", 21.226, 28.892, 57.547],
+    ["interface2.webp", 21.226, 17.689, 57.547],
+  ],
+  api: [
+    ["bridge0.webp", 11.981, 18.396, 39.623],
+    ["bridge1.webp", 33.208, 36.910, 33.585],
+    ["bridge2.webp", 48.396, 35.613, 39.623],
+  ],
+} as const;
+
+interface Props {
+  section: keyof typeof scenes;
+}
+
+const { section } = Astro.props;
+---
+
+<div class="registry-art" aria-hidden="true">
+  {scenes[section].map(([file, left, top, width]) => (
+    <img src={artwork(`registry-art/${file}`)} alt="" decoding="async" style={{ left: `${left}%`, top: `${top}%`, width: `${width}%` }} />
+  ))}
+</div>

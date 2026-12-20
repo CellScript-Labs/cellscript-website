@@ -4,14 +4,18 @@
     let theme = root.dataset.theme === "dark" ? "dark" : "light";
     let locale = root.dataset.locale === "zh" ? "zh" : "en";
 
+    const url = document.location;
+    const requested = (url?.pathname.startsWith("/docs/") || url?.pathname.startsWith("/porting/"))
+      && new URLSearchParams(url.search).get("lang");
     try {
       const storedTheme = localStorage.getItem("cellscript-theme");
-      const storedLocale = localStorage.getItem("cellscript-locale");
       if (storedTheme === "light" || storedTheme === "dark") theme = storedTheme;
-      if (storedLocale === "zh") locale = "zh";
+      if (localStorage.getItem("cellscript-locale") === "zh") locale = "zh";
+      if (requested === "zh" || requested === "en") localStorage.setItem("cellscript-locale", requested);
     } catch {
-      // The deterministic light/en defaults remain usable without storage.
+      // A shared language link works even when storage is unavailable.
     }
+    if (requested === "zh" || requested === "en") locale = requested;
 
     root.dataset.theme = theme;
     root.dataset.locale = locale;

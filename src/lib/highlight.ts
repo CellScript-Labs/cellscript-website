@@ -109,9 +109,6 @@ const isIdentifierStart = (char: string | undefined): boolean =>
 const isIdentifierPart = (char: string | undefined): boolean =>
   !!char && /\p{XID_Continue}/u.test(char);
 
-const isHexDigit = (char: string | undefined): boolean =>
-  !!char && /[0-9a-fA-F]/.test(char);
-
 const readQuotedToken = (source: string, start: number, quoteIndex: number): string => {
   const quote = source[quoteIndex];
   let cursor = quoteIndex + 1;

@@ -42,15 +42,45 @@ export const deriveCellFlow = (data) => asArray(data?.actions).map((action) => (
   runtime: runtimeFeatures(action),
 }));
 
-export const findPlaygroundSymbolLine = (source, name, kind = "action") => {
-  if (!source || !name) return 1;
+// Browser metadata may include both a module-qualified name and the same
+// imported type's local name. Keep the raw metadata intact for JSON export.
+// Only fold explicit imports with identical facts and an unambiguous binding.
+export const displayPlaygroundTypes = (data, entrySource) => {
+  const types = asArray(data?.types);
+  const byName = new Map(types.map((type) => [type.name, type]));
+  const imports = new Map();
+  const path = /^[ \t]*use\s+([\p{XID_Continue}:]+)::(?:\{([^}]+)\}|([\p{XID_Continue}]+))\s*;/gmu;
+  for (const [, module, group, single] of entrySource.matchAll(path)) {
+    for (const item of (group || single).split(",")) {
+      const name = item.trim();
+      if (!name) continue;
+      imports.set(name, imports.has(name) ? null : module + "::" + name);
+    }
+  }
+  const aliases = new Map();
+  const qualifiedNames = new Set();
+  for (const [short, full] of imports) {
+    if (!full || !byName.has(short) || !byName.has(full)) continue;
+    const local = byName.get(short);
+    const qualified = byName.get(full);
+    if (JSON.stringify({ ...qualified, name: short }) !== JSON.stringify(local)) continue;
+    if (asArray(data?.actions).some((action) => asArray(action.params).some((param) => param.ty === full))) continue;
+    aliases.set(short, full);
+    qualifiedNames.add(full);
+  }
+  return types.filter(({ name }) => !qualifiedNames.has(name))
+    .map(type => aliases.has(type.name) ? { ...type, qualifiedName: aliases.get(type.name) } : type);
+};
+
+export const findPlaygroundSymbolLine = (source, name, kind = "action", fallback = 1) => {
+  if (!source || !name) return fallback;
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const prefix = kind === "type"
     ? "(?:resource|struct|enum|shared|receipt|schema)"
     : "(?:action|lock|fn)";
-  const matcher = new RegExp(`^[ \\t]*${prefix}\\s+${escaped}\\b`, "m");
+  const matcher = new RegExp(`^[ \\t]*${prefix}\\s+${escaped}(?![\\p{ID_Continue}_])`, "mu");
   const match = matcher.exec(source);
-  if (!match) return 1;
+  if (!match) return fallback;
   return source.slice(0, match.index).split("\n").length;
 };
 
@@ -59,7 +89,13 @@ export const derivePlaygroundInspector = (data, selection) => {
   const types = asArray(data?.types);
   if (selection?.kind === "action") {
     const action = actions.find((item) => item.name === selection.name);
-    if (action) return { kind: "action", ...action };
+    if (action) {
+      const source = data.actions.find((item) => item.name === action.name);
+      const parameters = asArray(source?.params)
+        .filter((param) => param?.name && param?.ty)
+        .map(({ name, ty }) => ({ name: String(name), type: String(ty) }));
+      return { kind: "action", ...action, parameters };
+    }
   }
   if (selection?.kind === "type") {
     const type = types.find((item) => String(item?.name) === selection.name);

@@ -1,0 +1,43 @@
+---
+import { artwork } from "../lib/artwork";
+import T from "./Bilingual.astro";
+import { fill } from "../data/trade-story";
+
+const checks = [
+  [["Seller offers", "卖家卖出", fill.sold], ["Minimum", "至少收到", fill.minimum]],
+  [["Into pool", "流入池中", fill.input], ["Out of pool", "从池中换出", fill.paid]],
+  [["Buyer gets", "买家收到", fill.sold], ["Seller gets", "卖家收到", fill.paid]],
+] as const;
+const layers = [
+  ["pool", 0, 14.375, 36.641, 71.25],
+  ["silver-stack", 2, 51.375, 29.531, 25.75],
+  ["reserve", 5, 51.375, 25.547, 25.75],
+  ["silver", 4, 51.375, 21.563, 25.75],
+  ["blue-stack", 1, 22.875, 43.125, 25.75],
+  ["blue", 3, 22.875, 39.141, 25.75],
+  ["offer", 3, 22.875, 39.141, 25.75],
+] as const;
+---
+<div class="scene pool">
+  <div class="pool-shadow"></div>
+  <svg class="story-layer orbit" viewBox="0 0 1000 800" fill="none">
+    <ellipse cx="500" cy="476" rx="451" ry="224" stroke="currentColor" stroke-dasharray="4 7" stroke-width="1.5" />
+    <path d="M60 532 A451 224 0 0 1 176 320 M940 420 A451 224 0 0 1 824 632" stroke="currentColor" stroke-width="2.5" />
+    <path d="M147 322 L182 316 L162 344 M853 630 L818 636 L838 608" fill="currentColor"/>
+  </svg>
+  {layers.map(([name, tile, x, y, width]) => (
+    <div class="story-layer" data-part={name}>
+      <img src={artwork(`stories/pool${tile}.webp`)} style={`left:${x}%;top:${y}%;width:${width}%`} alt="" />
+    </div>
+  ))}
+  {checks.map((pair, step) => (
+    <div class="trade-notes" data-check={step}>
+      {pair.map(([en, zh, amount], side) => (
+        <span class:list={["model-note", side ? "silver-note" : "blue-note"]}>
+          <T en={en} zh={zh} />
+          <b>{amount} {side ? "B" : "A"}</b>
+        </span>
+      ))}
+    </div>
+  ))}
+</div>

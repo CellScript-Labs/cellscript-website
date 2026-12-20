@@ -1,0 +1,142 @@
+{
+  "bitcoin-spv": {
+    "rev": "a8788a385fe003ae8122f85f780b5023ec4eafe4",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 3,
+    "passed": 30,
+    "skipped": 6
+  },
+  "cells-contracts": {
+    "rev": "3ac83ccdc458b54f0d0a4d09647544acb02227bf",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 4,
+    "passed": 26,
+    "skipped": 22
+  },
+  "cobuild": {
+    "rev": "5d918b433816175ae47929985ff7498e3d9342e2",
+    "compiler": "1cc0aca72963cfc32ae3f50d6d7341f0986e9873",
+    "entries": 7,
+    "passed": 70,
+    "skipped": 14
+  },
+  "combine-lock": {
+    "rev": "c8e9b054b4af7bbf12d1b4adeeed8256a8054792",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 1,
+    "passed": 3,
+    "skipped": 9
+  },
+  "did-contracts": {
+    "rev": "d42bca4bd45c200f6e805d184d18d62b9d5d478d",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 2,
+    "passed": 20,
+    "skipped": 4
+  },
+  "fiber": {
+    "rev": "4469981e87390ee226ebb0d4de2a8613015b6de7",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 5,
+    "passed": 36,
+    "skipped": 24
+  },
+  "force-bridge-eth": {
+    "rev": "8d2960c047592b93983204e06839cf013e5fa56e",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 6,
+    "passed": 53,
+    "skipped": 19
+  },
+  "ickb": {
+    "rev": "6ab07d0b8710f6a3076d921003e81e2ca05f7ce8",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 3,
+    "passed": 23,
+    "skipped": 13
+  },
+  "mldsa-falcon": {
+    "rev": "e7b5bbb7e26f060a0d223dc91e13004b4eb9594d",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 9,
+    "passed": 34,
+    "skipped": 74
+  },
+  "nervina-dex": {
+    "rev": "ef500d8b59baa90728773136e9c721cbe5a7e5e5",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 3,
+    "passed": 16,
+    "skipped": 20
+  },
+  "nft-scripts": {
+    "rev": "eff22581ee6bbcda2a6720e85c7981cf1ea5f8c4",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 3,
+    "passed": 30,
+    "skipped": 6
+  },
+  "nostr-binding": {
+    "rev": "f07854cedc970a39fa631a928915daf72d859f37",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 2,
+    "passed": 13,
+    "skipped": 11
+  },
+  "perun": {
+    "rev": "3e4a65ea4e4f0db45b027c2d676ef3ecdec8bf73",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 2,
+    "passed": 6,
+    "skipped": 18
+  },
+  "proxy-locks": {
+    "rev": "4e5f0f1e0245de192cdd060ee7cea15b6bf3cd48",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 8,
+    "passed": 31,
+    "skipped": 65
+  },
+  "quantum-resistant-lock": {
+    "rev": "04f524681dc0e973571feb6bcc7c5ff742083aa0",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 2,
+    "passed": 13,
+    "skipped": 11
+  },
+  "rgbpp": {
+    "rev": "13499200f6e0e6f9b828d6b49decbe65c25a1147",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 2,
+    "passed": 13,
+    "skipped": 11
+  },
+  "session-kit": {
+    "rev": "1649c49656134f1368a9a23fb8143ebdb151a049",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 1,
+    "passed": 3,
+    "skipped": 9
+  },
+  "spore": {
+    "rev": "787799ec6bfd379875935d5595b2be2c7c9d8c3a",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 3,
+    "passed": 30,
+    "skipped": 6
+  },
+  "time-scripts": {
+    "rev": "ffcc0d2c5e0fd50a3c59b977274da1a9b7fc7484",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 2,
+    "passed": 20,
+    "skipped": 4
+  },
+  "unique-cell": {
+    "rev": "ad1898f78096251aed80eb654de3de206da09dab",
+    "compiler": "79fe860d2e20c35b7e73a71800fe5347e59f8f39",
+    "entries": 1,
+    "passed": 10,
+    "skipped": 2
+  }
+}

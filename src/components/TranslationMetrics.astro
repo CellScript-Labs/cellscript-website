@@ -1,0 +1,23 @@
+---
+interface Props {
+  cases: number;
+  original: number;
+  cellscript: number;
+}
+
+const { cases, original, cellscript } = Astro.props;
+const peak = Math.max(original, cellscript);
+const delta = (cellscript - original) / original * 100;
+---
+<td class="gt-count">{cases}</td>
+<td class="gt-original">{original.toLocaleString("en-US")}</td>
+<td class="gt-translated">{cellscript.toLocaleString("en-US")}</td>
+<td class="gt-result">
+  <span class="gt-bars" aria-hidden="true">
+    <i style={`width:${100 * original / peak}%`}></i>
+    <i style={`width:${100 * cellscript / peak}%`}></i>
+  </span>
+  <span class:list={["gt-change", { up: delta > 0, down: delta < 0 }]}>
+    {delta > 0 ? "+" : ""}{delta.toFixed(2)}%
+  </span>
+</td>
