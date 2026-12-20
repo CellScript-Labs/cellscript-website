@@ -4,7 +4,7 @@ Compile the token transfer that comes with the checkout. Keep the executable and
 
 ## Prepare the checkout {#prerequisites}
 
-Get the [0.40 preview source](https://github.com/CellScript-Labs/CellScript/tree/0.40) and open the root of the extracted source tree. The repository selects Rust 1.97.1. Cargo also resolves the SDK example in the workspace, so place the pinned Rust SDK beside CellScript. Skip the clone if that directory already contains v5.1.0. The built-in assembler handles RISC-V output.
+Download [0.40.0-alpha.1](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-alpha.1) and open the root of the extracted source tree. The repository selects Rust 1.97.1. Cargo also resolves the SDK example in the workspace, so place the pinned Rust SDK beside CellScript. Skip the clone if that directory already contains v5.1.0. The built-in assembler handles RISC-V output.
 
 ~~~bash
 git clone --branch v5.1.0 --depth 1 https://github.com/nervosnetwork/ckb-sdk-rust.git ../ckb-sdk-rust

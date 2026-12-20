@@ -4,7 +4,7 @@
 
 ## 准备源码 {#prerequisites}
 
-下载 [0.40 预览版源码](https://github.com/CellScript-Labs/CellScript/tree/0.40)，解压后进入根目录。仓库指定 Rust 1.97.1。Cargo 还会解析工作区里的 SDK 示例，所以 Rust SDK 要和 CellScript 放在同一级目录。已经有 v5.1.0 可以跳过克隆。生成 RISC-V 程序用的是内置汇编器。
+下载 [0.40.0-alpha.1 源码](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-alpha.1)，解压后进入根目录。仓库指定 Rust 1.97.1。Cargo 还会解析工作区里的 SDK 示例，所以 Rust SDK 要和 CellScript 放在同一级目录。已经有 v5.1.0 可以跳过克隆。生成 RISC-V 程序用的是内置汇编器。
 
 ~~~bash
 git clone --branch v5.1.0 --depth 1 https://github.com/nervosnetwork/ckb-sdk-rust.git ../ckb-sdk-rust
