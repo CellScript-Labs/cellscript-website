@@ -1,6 +1,13 @@
 {
   "releases": [
     {
+      "tag": "v0.40.0-beta.1",
+      "name": "CellScript 0.40.0-beta.1",
+      "date": "2026-12-26",
+      "body": "**Use test assets only.** This is a maintainer-authorized GitHub prerelease from [4bb91a0c](https://github.com/CellScript-Labs/CellScript/c\u2026",
+      "url": "https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-beta.1"
+    },
+    {
       "tag": "v0.40.0-alpha.1",
       "name": "CellScript 0.40.0-alpha.1",
       "date": "2026-12-20",
@@ -13,13 +20,6 @@
       "date": "2026-11-19",
       "body": "Release date: 2026-11-19. This is the stable 0.33 publication of the line\r\nintroduced by [0.33.0-alpha.1](https://github.com/CellScript-Lab\u2026",
       "url": "https://github.com/CellScript-Labs/CellScript/releases/tag/v0.33.0"
-    },
-    {
-      "tag": "v0.33.0-alpha.2",
-      "name": "CellScript 0.33.0-alpha.2",
-      "date": "2026-11-05",
-      "body": "# CellScript 0.33.0-alpha.2\n\nEdition 2027 is the sole source-language contract across the native compiler,\npackages, language services and\u2026",
-      "url": "https://github.com/CellScript-Labs/CellScript/releases/tag/v0.33.0-alpha.2"
     }
   ],
   "commits": [
