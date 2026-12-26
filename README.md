@@ -28,7 +28,7 @@ examples, section IDs, roadmap coverage and Fiber workflow.
 ## Compiler And Source Contract
 
 The 0.40.0-alpha.1 playground uses
-`cellscript-source-semantics-2027-0.33-authoring-v17`: explicit entry-source
+`cellscript-source-semantics-2027-0.33-authoring-v18`: explicit entry-source
 prefixes, inline named Cell output ports, braced validity, statement semicolons,
 comma-separated lists, `new Type { ... }` values and `function::<Type>(...)`
 calls. Checked private helper labels, record binding `..` and short-circuit

@@ -6,7 +6,7 @@
 
 第一次试用可以先跑[代币转账](/docs/start/)，再看[如何组合多个动作](/docs/recipe/)。[下载 0.40.0-alpha.1](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-alpha.1)。
 
-核对 `2027` 和 `cellscript-source-semantics-2027-0.33-authoring-v17`。命令行、编辑器和浏览器编译器需要一起更新。已部署脚本的哈希另有规则，可以在[目标配置](/docs/targets/)里核对。
+核对 `2027` 和 `cellscript-source-semantics-2027-0.33-authoring-v18`。命令行、编辑器和浏览器编译器需要一起更新。已部署脚本的哈希另有规则，可以在[目标配置](/docs/targets/)里核对。
 
 ~~~bash
 cellc --version

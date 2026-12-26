@@ -61,11 +61,11 @@ function rejected(source, edition, expectedMessage) {
   return results;
 }
 
-test("distributed source contract matches authoring v17 and Unicode tables", () => {
+test("distributed source contract matches authoring v18 and Unicode tables", () => {
   const contract = JSON.parse(source_language_contract_json());
   assert.equal(contract.schema, "cellscript-source-language-contract-v1");
   assert.equal(contract.edition, "2027");
-  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v17");
+  assert.equal(contract.source_semantics, "cellscript-source-semantics-2027-0.33-authoring-v18");
   assert.equal(contract.identifier_unicode_version, "17.0.0");
   assert.equal(contract.max_source_bytes, 1048576);
   assert.equal(contract.compiler_version, version());
@@ -161,6 +161,12 @@ test("actual playground worker loads the distributed compiler and compiles an ex
   assert.equal(result.payload.error_count, 0, JSON.stringify(result));
   assert.equal(result.payload.metadata.module, "worker_contract");
   assert.equal(result.payload.metadata.metadata_schema_version, 82);
+
+  // A consumer from the previous epoch must refuse these same verified bytes.
+  const previous = source.replace("authoring-v18", "authoring-v17");
+  new Function("self", "fetch", "crypto", previous)(self, fetch, webcrypto);
+  await handler({ data: { id: 18, type: "compile", source: "" } });
+  assert.equal(result.code, "compiler_source_contract_mismatch");
 });
 
 test("compiler download extends only its idle timeout when bytes arrive", async () => {
@@ -206,7 +212,7 @@ test("compiler download extends only its idle timeout when bytes arrive", async 
   }
 });
 
-test("distributed v17 compiler executes the shared native authoring corpus", () => {
+test("distributed v18 compiler executes the shared native authoring corpus", () => {
   const positive = [
     "branch-fresh", "branch-retire", "branch-pool", "branch-pool-many",
     "branch-continue-retire", "branch-retire-consume", "branch-fresh-kernel",
@@ -479,6 +485,22 @@ pub action verify(witness message: Hash, witness key: [u8; 32], witness signatur
   accepted(source, "2027");
   rejected(source.replace("0, VERIFIER,", "0,"), "2027", /require_signature_from_cell_dep expects 5 arguments/);
   rejected(source.replace("0, VERIFIER,", "0, message,"), "2027", /must be a compile-time hash/);
+  const implicit = source.replace("require_signature_from_cell_dep(0, ", "require_signature(");
+  accepted(implicit, "2027");
+  rejected(implicit.replace("VERIFIER, message", "message"), "2027", /require_signature expects 4 arguments/);
+});
+
+test("a conversion must take its field value from the input on every successful path", () => {
+  const source = `module ${moduleName};
+    pub resource Token has store, consume, burn { amount: u64, }
+    pub resource Spare has store, create { amount: u64, }
+    pub action wrap(input t: Token, witness choice: bool) {
+      let amount = t.amount;
+      consume t;
+      create Spare { amount: if choice { amount } else { t.amount } };
+    }`;
+  accepted(source, "2027");
+  rejected(source.replace("else { t.amount }", "else { 0 }"), "2027", /without a successor output/);
 });
 
 test("the distributed compiler reserves isize even for a literal cast", () => {
@@ -680,7 +702,7 @@ test("every shipped example workspace compiles with its original module graph", 
   }
 });
 
-test("authoring v17 admits bounded pairs and integer patterns in the distributed compiler", () => {
+test("authoring v18 admits bounded pairs and integer patterns in the distributed compiler", () => {
   const source = `module ${moduleName};
 const HEADER: u64 = 2;
 pub action inspect(witness start: u64, witness size: u64, witness expected: Hash) -> u64 {
@@ -741,7 +763,7 @@ pub action inspect(witness expected: Hash) {
   rejected(source.replace("deps()", "deps(1)"), "2027", /argument|parameter|expects/);
 });
 
-test("authoring v17 requires kernel capabilities and a destruction policy", () => {
+test("authoring v18 requires kernel capabilities and a destruction policy", () => {
   const source = `module ${moduleName};
     pub resource Token has consume, burn { amount: u64, }
     pub action close(input token: Token) { destroy_singleton_type(token); }`;
