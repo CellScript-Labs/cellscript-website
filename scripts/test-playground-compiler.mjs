@@ -233,7 +233,7 @@ test("distributed v18 compiler executes the shared native authoring corpus", () 
 name = "shared-authoring"
 version = "0.1.0"
 edition = "2027"
-cellscript_version = ">=0.40.0-alpha.1"
+cellscript_version = ">=0.40.0-beta.1"
 [[artifacts]]
 name = "shared-authoring"
 context = { kind = "type-group" }
@@ -633,7 +633,7 @@ pub lock permit(protected wallet: Wallet) {
 name = "browser-lock"
 version = "0.1.0"
 edition = "2027"
-cellscript_version = ">=0.40.0-alpha.1"
+cellscript_version = ">=0.40.0-beta.1"
 
 [[artifacts]]
 name = "vault-lock"

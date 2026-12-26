@@ -4,7 +4,7 @@
 
 ## 准备源码 {#prerequisites}
 
-下载 [0.40.0-alpha.1 源码](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-alpha.1)，解压后进入根目录。仓库指定 Rust 1.97.1。Cargo 还会解析工作区里的 SDK 示例，所以 Rust SDK 要和 CellScript 放在同一级目录。已经有 v5.1.0 可以跳过克隆。生成 RISC-V 程序用的是内置汇编器。
+下载 [0.40.0-beta.1 源码](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-beta.1)，解压后进入根目录。仓库指定 Rust 1.97.1。Cargo 还会解析工作区里的 SDK 示例，所以 Rust SDK 要和 CellScript 放在同一级目录。已经有 v5.1.0 可以跳过克隆。生成 RISC-V 程序用的是内置汇编器。
 
 ~~~bash
 git clone --branch v5.1.0 --depth 1 https://github.com/nervosnetwork/ckb-sdk-rust.git ../ckb-sdk-rust
@@ -13,7 +13,7 @@ export PATH="$PWD/target/debug:$PATH"
 cellc language-contract --json
 ~~~
 
-先看最后一条命令的输出。这份源码的 `edition` 是 `2027`，`compiler_version` 是 `0.40.0-alpha.1`。升级旧项目时，先看[迁移说明](/docs/whats-new/#edition)。如果语法标识对不上，先确认终端调用了哪一个 `cellc`，再改示例。
+先看最后一条命令的输出。这份源码的 `edition` 是 `2027`，`compiler_version` 是 `0.40.0-beta.1`。升级旧项目时，先看[迁移说明](/docs/whats-new/#edition)。如果语法标识对不上，先确认终端调用了哪一个 `cellc`，再改示例。
 
 ## 选定转账动作 {#build-the-compiler}
 
