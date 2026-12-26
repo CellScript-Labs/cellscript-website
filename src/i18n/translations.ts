@@ -314,7 +314,7 @@ export const translations = {
         },
         delegateVerify: {
           title: "Delegate verifier",
-          summary: "Advanced example for bounded verifier reuse through spawn and wait. Read it as a CKB runtime-boundary lesson.",
+          summary: "Checks the CellDep data hash before spawning the verifier. Replace the zero hash with the deployed verifier’s data hash before use.",
         },
         blake2bHash: {
           title: "Blake2b hash lock",
@@ -1532,7 +1532,7 @@ export const translations = {
         },
         delegateVerify: {
           title: "委托验证器",
-          summary: "高级示例：通过 spawn/wait 调用复用受限验证器。应当把它当作 CKB 运行时边界示例来读。",
+          summary: "启动验证器前先检查 CellDep 的数据哈希。使用前，请把示例中的零哈希换成已部署验证器的数据哈希。",
         },
         blake2bHash: {
           title: "Blake2b 哈希锁",

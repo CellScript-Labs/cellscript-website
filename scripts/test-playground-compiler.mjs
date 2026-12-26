@@ -469,6 +469,22 @@ for (const edition of ["2027"]) {
   }
 }
 
+test("the distributed compiler requires a fixed verifier data hash for BIP340", () => {
+  const source = `module ${moduleName};
+private const VERIFIER: Hash = Hash::from_bytes(b"01234567890123456789012345678901");
+pub action verify(witness message: Hash, witness key: [u8; 32], witness signature: [u8; 64]) -> bool {
+    verifier::btc::bip340::require_signature_from_cell_dep(0, VERIFIER, message, key, signature);
+    true
+}`;
+  accepted(source, "2027");
+  rejected(source.replace("0, VERIFIER,", "0,"), "2027", /require_signature_from_cell_dep expects 5 arguments/);
+  rejected(source.replace("0, VERIFIER,", "0, message,"), "2027", /must be a compile-time hash/);
+});
+
+test("the distributed compiler reserves isize even for a literal cast", () => {
+  rejected(action("let value = 0 as isize"), "2027", /unsupported numeric cast from u64 to isize/);
+});
+
 test("source labels never acquire verifier or PIPE contracts in distributed metadata", () => {
   for (const name of [
     "__novaseal_bip340_require_signature",
@@ -731,5 +747,6 @@ test("authoring v17 requires kernel capabilities and a destruction policy", () =
     pub action close(input token: Token) { destroy_singleton_type(token); }`;
   accepted(source, "2027");
   rejected(source.replace("consume, burn", "destroy"), "2027", /consume \+ burn/);
+  rejected(source.replace("destroy_singleton_type(token)", "consume token"), "2027", /without a successor output/);
   rejected(source.replace("destroy_singleton_type(token)", "destroy token"), "2027", /explicit destruction policy/);
 });

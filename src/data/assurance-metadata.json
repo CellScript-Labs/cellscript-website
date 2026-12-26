@@ -42,7 +42,8 @@
       "capabilities": [
         "store",
         "create",
-        "consume"
+        "consume",
+        "burn"
       ]
     }
   ],

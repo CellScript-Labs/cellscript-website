@@ -2,9 +2,9 @@
   "token": {
     "module": "cellscript::fungible_token",
     "target": "ckb",
-    "artifactSizeBytes": 53578,
-    "artifactHash": "01bd98eb9203f6df",
-    "sourceHash": "0ba81cd2418dc73c",
+    "artifactSizeBytes": 50645,
+    "artifactHash": "3fb8335158cb9a5d",
+    "sourceHash": "985fd08683ed600b",
     "compilerVersion": "0.40.0-alpha.1",
     "types": [
       {
@@ -193,9 +193,9 @@
   "nft": {
     "module": "cellscript::nft",
     "target": "ckb",
-    "artifactSizeBytes": 366518,
-    "artifactHash": "d356ab90f33942e3",
-    "sourceHash": "2960399f4f4d4210",
+    "artifactSizeBytes": 359934,
+    "artifactHash": "0668f67a24ee9a8c",
+    "sourceHash": "86a16ba878b9cb87",
     "compilerVersion": "0.40.0-alpha.1",
     "types": [
       {
@@ -730,7 +730,7 @@
     "target": "ckb",
     "artifactSizeBytes": 196024,
     "artifactHash": "b9b60c0be51a812e",
-    "sourceHash": "57287ba6bd905047",
+    "sourceHash": "fa12576fb135ca9c",
     "compilerVersion": "0.40.0-alpha.1",
     "types": [
       {
@@ -767,7 +767,8 @@
         "capabilities": [
           "store",
           "create",
-          "consume"
+          "consume",
+          "burn"
         ],
         "encodedSize": 72,
         "flowStates": []
@@ -1040,7 +1041,7 @@
     "target": "ckb",
     "artifactSizeBytes": 139223,
     "artifactHash": "060561846885e889",
-    "sourceHash": "6509d1ed9d3094c5",
+    "sourceHash": "168b8ca1f5395932",
     "compilerVersion": "0.40.0-alpha.1",
     "types": [
       {
@@ -1088,7 +1089,8 @@
         "capabilities": [
           "store",
           "create",
-          "consume"
+          "consume",
+          "burn"
         ],
         "encodedSize": 81,
         "flowStates": [
