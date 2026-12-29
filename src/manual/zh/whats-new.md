@@ -1,12 +1,12 @@
-# 0.40 Beta 1 有哪些变化
+# 0.40.0 有哪些变化
 
-Beta 1 会检查 BIP340 调用实际运行的验证器，也会检查资源转换时每条成功路径的输出值来源。请一起升级编译器和编辑器，使用测试资产。[发布说明](https://github.com/CellScript-Labs/CellScript/blob/v0.40.0-beta.1/docs/releases/CELLSCRIPT_0_40_BETA_1_RELEASE_NOTES.md)列出了尚未完成的验收项。
+0.40.0 会检查 BIP340 调用实际运行的验证器，也会检查资源转换时每条成功路径的输出值来源。请一起升级编译器和编辑器，使用测试资产。[发布说明](https://github.com/CellScript-Labs/CellScript/blob/v0.40.0/docs/releases/CELLSCRIPT_0_40_RELEASE_NOTES.md)列出了尚未完成的验收项。
 
 调用 BIP340 时，请在消息参数前传入编译期固定的验证器数据哈希。如果显式指定 CellDep 索引，哈希紧跟在索引之后。不能从 Witness 读取预期哈希。
 
 ## 先认准语法版本 {#edition}
 
-第一次试用可以先跑[代币转账](/docs/start/)，再看[如何组合多个动作](/docs/recipe/)。[下载 0.40.0-beta.1](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-beta.1)。
+第一次试用可以先跑[代币转账](/docs/start/)，再看[如何组合多个动作](/docs/recipe/)。[下载 0.40.0](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0)。
 
 核对 `2027` 和 `cellscript-source-semantics-2027-0.33-authoring-v18`。命令行、编辑器和浏览器编译器需要一起更新。已部署脚本的哈希另有规则，可以在[目标配置](/docs/targets/)里核对。
 
@@ -15,7 +15,7 @@ cellc --version
 cellc language-contract --json
 ~~~
 
-从旧版升级时，把 `Cell.toml` 中的编译器要求改为 `cellscript_version = "=0.40.0-beta.1"`，用 `cellc lock` 重新锁定依赖。检查锁文件的变化，再一起重建合约、元数据和客户端。
+从旧版升级时，把 `Cell.toml` 中的编译器要求改为 `cellscript_version = "=0.40.0"`，用 `cellc lock` 重新锁定依赖。检查锁文件的变化，再一起重建合约、元数据和客户端。
 
 销毁资源要写清楚依据。比如代币示例在资源上声明 `consume, burn`，销毁时调用 `destroy_singleton_type(token);`。其他合约要按自己的规则选择检查方式。
 

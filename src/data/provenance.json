@@ -4,8 +4,8 @@
     "target": "ckb",
     "artifactSizeBytes": 50645,
     "artifactHash": "3fb8335158cb9a5d",
-    "sourceHash": "985fd08683ed600b",
-    "compilerVersion": "0.40.0-beta.1",
+    "sourceHash": "c57e81a90a7a6fe1",
+    "compilerVersion": "0.40.0",
     "types": [
       {
         "name": "Token",
@@ -195,8 +195,8 @@
     "target": "ckb",
     "artifactSizeBytes": 359934,
     "artifactHash": "0668f67a24ee9a8c",
-    "sourceHash": "86a16ba878b9cb87",
-    "compilerVersion": "0.40.0-beta.1",
+    "sourceHash": "12ebe350183a4a10",
+    "compilerVersion": "0.40.0",
     "types": [
       {
         "name": "Token",
@@ -730,8 +730,8 @@
     "target": "ckb",
     "artifactSizeBytes": 196024,
     "artifactHash": "b9b60c0be51a812e",
-    "sourceHash": "fa12576fb135ca9c",
-    "compilerVersion": "0.40.0-beta.1",
+    "sourceHash": "f172b542c1f0af95",
+    "compilerVersion": "0.40.0",
     "types": [
       {
         "name": "Token",
@@ -1041,8 +1041,8 @@
     "target": "ckb",
     "artifactSizeBytes": 139223,
     "artifactHash": "060561846885e889",
-    "sourceHash": "168b8ca1f5395932",
-    "compilerVersion": "0.40.0-beta.1",
+    "sourceHash": "5348d4200b41750c",
+    "compilerVersion": "0.40.0",
     "types": [
       {
         "name": "Token",

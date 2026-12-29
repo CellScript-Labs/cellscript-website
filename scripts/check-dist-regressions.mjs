@@ -437,7 +437,7 @@ for (const retiredStage of ["payload", "signature", "capability", "namespace"]) 
 expectContains("registry submit", registrySubmitHtml, 'form="registry-submit-form"');
 expectContains("registry submit", registrySubmitHtml, 'data-publish-step data-state="locked" aria-labelledby="registry-publish-heading" hidden');
 
-expectContains("playground bundle", jsText, 'cellscript_version = ">=0.40.0-beta.1"');
+expectContains("playground bundle", jsText, 'cellscript_version = ">=0.40.0"');
 expectContains("playground bundle", jsText, 'edition = "2027"');
 expectNotContains("playground bundle", jsText, 'cellscript_version = "0.20.0-rc.1"');
 expectContains("playground worker", playgroundWorker, 'new URL(self.location.href).searchParams.get("v")');

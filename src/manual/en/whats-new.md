@@ -1,8 +1,8 @@
-# What changed in 0.40 Beta 1
+# What changed in 0.40.0
 
-Beta 1 checks which verifier a BIP340 call runs and which input supplies a
+CellScript 0.40.0 checks which verifier a BIP340 call runs and which input supplies a
 converted output. Upgrade the compiler and editor together. Use test assets.
-The [beta notes](https://github.com/CellScript-Labs/CellScript/blob/v0.40.0-beta.1/docs/releases/CELLSCRIPT_0_40_BETA_1_RELEASE_NOTES.md)
+The [release notes](https://github.com/CellScript-Labs/CellScript/blob/v0.40.0/docs/releases/CELLSCRIPT_0_40_RELEASE_NOTES.md)
 list the pending release checks.
 
 For BIP340 calls, supply the expected verifier data hash as a compile-time
@@ -11,7 +11,7 @@ immediately after that index. A witness cannot supply the expected hash.
 
 ## Read the source identity {#edition}
 
-Start with a [token transfer](/docs/start/), then [compose multiple actions](/docs/recipe/). [Download 0.40.0-beta.1](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0-beta.1).
+Start with a [token transfer](/docs/start/), then [compose multiple actions](/docs/recipe/). [Download 0.40.0](https://github.com/CellScript-Labs/CellScript/releases/tag/v0.40.0).
 
 Look for edition `2027` and `cellscript-source-semantics-2027-0.33-authoring-v18`. Update the native compiler, editor and browser bundle together. The hash that identifies a deployed script follows a separate contract.
 
@@ -20,7 +20,7 @@ cellc --version
 cellc language-contract --json
 ~~~
 
-To upgrade, set `cellscript_version = "=0.40.0-beta.1"` in `Cell.toml`. Run `cellc lock`, review the lockfile changes and rebuild the contract, metadata and client together.
+To upgrade, set `cellscript_version = "=0.40.0"` in `Cell.toml`. Run `cellc lock`, review the lockfile changes and rebuild the contract, metadata and client together.
 
 Choose how each burn is checked. The token example declares `consume, burn` and calls `destroy_singleton_type(token);`. Use the policy that matches your contract.
 

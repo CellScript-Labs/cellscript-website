@@ -26,4 +26,4 @@ New to CKB? Start with [Cells, Locks and Type Scripts](/docs/glossary/#cell).
 
 ## Which version am I reading? {#version}
 
-This manual follows the [0.40.0-beta.1 preview](/docs/whats-new/) and the 2027 edition. CellScript is in development. Run the examples locally with test assets.
+This manual follows the [0.40.0](/docs/whats-new/) and the 2027 edition. CellScript is in development. Run the examples locally with test assets.
